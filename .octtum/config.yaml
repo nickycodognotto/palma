@@ -1,0 +1,7 @@
+# Swift compila pesado: duas tarefas por vez em um Mac de 8 GB.
+concurrency: 2
+protected:
+  - scripts/**
+  - docs/MODELO.md
+  - docs/prototipo/**
+  - Packages/*/Package.swift

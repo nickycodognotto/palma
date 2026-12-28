@@ -1,0 +1,8 @@
+.build/
+.swiftpm/
+.worktrees/
+*.xcodeproj
+.DS_Store
+.octtum/*
+!.octtum/config.yaml
+dist/
