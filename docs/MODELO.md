@@ -45,8 +45,20 @@ Todas podem ser ligadas, desligadas e reordenadas.
 8. **Som:** volume e mudo por app.
 9. **Sistema:** CPU, memória, rede e disco.
 
+## Tela de bloqueio
+Entra antes do lançamento, em um módulo separado. Desligada por padrão **(proposta)**, com o relógio Clássico.
+- Música em foco: capa grande, fundo com as cores da capa, título e controles.
+- Relógio próprio, escolhido nos Ajustes com prévia: estilo, tamanho e cor (branco, cor da capa ou outra). Fica fixo; só muda se a pessoa trocar.
+- Estilos: Clássico, Redondo, Fino, Largo, Alto, Terminal, Itálico e Empilhado.
+- Tudo pode ser ligado, desligado e personalizado nos Ajustes: a função inteira, relógio, data, capa, fundo e controles.
+- O fundo com as cores da capa cobre a tela toda; o papel de parede não aparece em volta da música.
+- A senha e o Touch ID vêm primeiro: o app nunca recebe o teclado, e mexer no mouse ou digitar abre um espaço suave em volta da senha, ainda com a cor da capa.
+- Espaço folgado entre o relógio, a bateria e a capa.
+- Nunca mostra notas, itens copiados, arquivos, terminal nem o texto dos avisos.
+- Usa uma parte interna do macOS (SkyLight), que pode mudar: se falhar, aparece a tela normal da Apple.
+
 ## Ajustes
-Janela do próprio app: abas, o que aparece com o notch fechado, avisos por origem, abrir ao passar o mouse, volume do Mac no notch e prints na Bandeja.
+Janela do próprio app: tela de bloqueio, abas, o que aparece com o notch fechado, avisos por origem, abrir ao passar o mouse, volume do Mac no notch e prints na Bandeja.
 
 ## Avisos do sistema
 - Comando demorado terminou, em qualquer terminal (por um gancho no shell).
@@ -85,7 +97,7 @@ O primeiro lançamento público sai com **tudo** o que está neste modelo. As et
 1. **Base:** encaixe, estados, animações, abas, aba salva e Ajustes. Em sequência, com o Nícolas aprovando no olho.
 2. **Dia a dia:** música, agentes e avisos, bandeja de arquivos, timers e terminal.
 3. **Complementos:** área de transferência, prints, café, notas, sistema, horário, bateria, avisos do sistema, Caps Lock e aba Dev.
-4. **Som:** volume por app e volume do Mac.
+4. **Som e tela de bloqueio:** volume por app, volume do Mac e a música com a tela bloqueada.
 5. **Lançamento:** instalador, página e divulgação.
 
 Depois do lançamento: assistente pessoal morando no notch, temas e extensões.

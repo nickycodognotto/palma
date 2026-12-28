@@ -8,4 +8,5 @@ failed=0
 names="$(for d in Packages/*/Sources; do [[ -d "$d" ]] && basename "$(dirname "$d")"; done)"
 [[ -z "$names" ]] || xargs -P 2 -I{} bash -c 'one {}' <<< "$names" || failed=1
 if [[ -d Sources/Palma ]]; then scripts/check-app.sh || failed=1; fi
+if [[ -d Sources/Palma/LockScreen ]]; then scripts/check-lock.sh || failed=1; fi
 exit "$failed"

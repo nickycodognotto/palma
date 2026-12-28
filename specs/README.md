@@ -7,7 +7,8 @@ Cada pasta é um plano do Octtum. Os testes já estão em `Packages/*/Tests` e n
 | `1-base` | Pronta para rodar. Termina com a aprovação visual do Nícolas |
 | `2-modulos` | Pronta para rodar, antes ou depois da 1 |
 | 3. Abas e permissões | A escrever com o Arquiteto depois que a base for aprovada |
-| 4. Lançamento | A escrever: ícone do app a partir de `docs/logo/palma.svg`, instalador, página e vídeo |
+| `4-tela-de-bloqueio` | Pronta para rodar, depois que a 1 estiver na `main`. A música de verdade chega com o player da etapa 3 |
+| 5. Lançamento | A escrever: ícone do app a partir de `docs/logo/palma.svg`, instalador, página e vídeo |
 
 ## O que a etapa 3 precisa cobrir
 - Ligar cada módulo à sua aba, seguindo o protótipo: Início, Agentes, Bandeja, Notas, Café, Dev e Sistema.
