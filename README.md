@@ -1,3 +1,5 @@
+<img src="docs/logo/palma.svg" width="112" alt="Logo do Palma: o notch com um rosto que pisca">
+
 # Palma
 
 **Tudo na palma da mão, no topo da tela do Mac.**
