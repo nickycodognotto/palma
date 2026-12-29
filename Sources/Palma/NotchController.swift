@@ -102,7 +102,8 @@ final class NotchController {
     // MARK: Pointer and keys
 
     private func observeInput() {
-        let pointer: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .leftMouseUp]
+        let pointer: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDown, .rightMouseDown,
+                                              .leftMouseDragged, .leftMouseUp]
         let handle: (NSEvent) -> Void = { [weak self] event in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -110,6 +111,9 @@ final class NotchController {
                 self.updateCapsLock()
                 if event.type != .flagsChanged {
                     for id in Array(self.screens.keys) { self.updatePointer(on: id) }
+                }
+                if event.type == .leftMouseDown || event.type == .rightMouseDown {
+                    self.closeAwayFromPointer()
                 }
             }
         }
@@ -122,14 +126,26 @@ final class NotchController {
         }
     }
 
-    private func updatePointer(on id: CGDirectDisplayID) {
-        guard let screen = screens[id] else { return }
+    /// A press outside an open notch closes it at once. This is also how the
+    /// pointer closes one that VoiceOver opened, since it never entered it.
+    private func closeAwayFromPointer() {
+        for screen in screens.values where screen.model.mode == .open && !isPointer(over: screen) {
+            screen.model.send(.escape)
+        }
+    }
+
+    private func isPointer(over screen: Screen) -> Bool {
         let notch = NotchLayout.frame(for: screen.model.mode, on: screen.model.screen, tab: state.selectedTab)
         let point = NSEvent.mouseLocation
         let left = screen.frame.minX + notch.x
         // Both edges count: at the very top of the screen the pointer is on `maxY`.
-        let isInside = point.x >= left && point.x <= left + notch.width
+        return point.x >= left && point.x <= left + notch.width
             && point.y <= screen.frame.maxY && point.y >= screen.frame.maxY - notch.height
+    }
+
+    private func updatePointer(on id: CGDirectDisplayID) {
+        guard let screen = screens[id] else { return }
+        let isInside = isPointer(over: screen)
         screen.panel.ignoresMouseEvents = !isInside
         guard isInside != screen.isPointerInside else { return }
         screens[id]?.isPointerInside = isInside
