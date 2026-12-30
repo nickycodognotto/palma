@@ -18,6 +18,8 @@ final class SystemWatcher {
 
     /// The headphones that are the sound output now.
     private var headphones: String?
+    /// The notice that waits for the charge.
+    private var headphonesNotice: Task<Void, Never>?
     /// Devices whose data source is already being listened to.
     private var listenedDevices: Set<AudioObjectID> = []
 
@@ -103,12 +105,17 @@ final class SystemWatcher {
     private func outputChanged() {
         let current = currentHeadphones()
         defer { headphones = current?.uid }
-        guard let current, current.uid != headphones else { return }
-        model?.headphonesConnected(name: current.name)
+        guard current?.uid != headphones else { return }
+        // They left or others came in: the notice still waiting is old.
+        headphonesNotice?.cancel()
+        guard let current else { return }
+        headphonesNotice = Task { [weak model] in
+            await model?.headphonesConnected(name: current.name, isBluetooth: current.isBluetooth)
+        }
     }
 
     /// Nil when the sound does not go to headphones.
-    private func currentHeadphones() -> (uid: String, name: String)? {
+    private func currentHeadphones() -> (uid: String, name: String, isBluetooth: Bool)? {
         let system = AudioObjectID(kAudioObjectSystemObject)
         guard let device: AudioObjectID = Self.value(system, kAudioHardwarePropertyDefaultOutputDevice),
               device != kAudioObjectUnknown else { return nil }
@@ -116,7 +123,7 @@ final class SystemWatcher {
         guard Self.isHeadphones(device),
               let uid = Self.string(device, kAudioDevicePropertyDeviceUID),
               let name = Self.string(device, kAudioObjectPropertyName) else { return nil }
-        return (uid, name)
+        return (uid, name, Self.isBluetooth(device))
     }
 
     /// Some Macs keep the same device when something is plugged into the jack.
@@ -129,11 +136,13 @@ final class SystemWatcher {
         }
     }
 
-    private static func isHeadphones(_ device: AudioObjectID) -> Bool {
+    private static func isBluetooth(_ device: AudioObjectID) -> Bool {
         let transport: UInt32? = value(device, kAudioDevicePropertyTransportType)
-        if transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE {
-            return true
-        }
+        return transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE
+    }
+
+    private static func isHeadphones(_ device: AudioObjectID) -> Bool {
+        if isBluetooth(device) { return true }
         // The jack of the Mac. 'hdpn' is the headphone data source.
         let source: UInt32? = value(device, kAudioDevicePropertyDataSource, scope: kAudioObjectPropertyScopeOutput)
         if source == 0x6864_706e { return true }
