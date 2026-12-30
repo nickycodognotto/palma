@@ -5,11 +5,14 @@ public final class Server: @unchecked Sendable {
     private let path: String
     private let file: ino_t
     private let lock = NSLock()
+    private let pending = PendingReplies()
     /// Write end of the pipe that wakes the thread to end it; `nil` once stopped.
     private var wake: Int32?
 
-    /// `onCommand` runs on the server thread, one command at a time.
-    public init(path: String, onCommand: @escaping @Sendable (Command) -> Void) throws {
+    /// Both closures run on the server thread, one command at a time. `onRequest` receives the
+    /// commands that wait for an answer; a `Reply` nobody keeps closes the connection.
+    public init(path: String, onCommand: @escaping @Sendable (Command) -> Void,
+                onRequest: @escaping @Sendable (Command, Reply) -> Void = { _, _ in }) throws {
         let listener = try makeSocket()
         var ends: [Int32] = [-1, -1]
         do {
@@ -27,7 +30,10 @@ public final class Server: @unchecked Sendable {
         wake = ends[1]
         let stopped = ends[0]
         ends.forEach { _ = fcntl($0, F_SETFD, FD_CLOEXEC) }
-        let thread = Thread { Self.run(listener: listener, stopped: stopped, onCommand: onCommand) }
+        let thread = Thread { [pending] in
+            Self.run(listener: listener, stopped: stopped, pending: pending,
+                     onCommand: onCommand, onRequest: onRequest)
+        }
         thread.name = "LocalLink.Server"
         thread.start()
     }
@@ -45,6 +51,7 @@ public final class Server: @unchecked Sendable {
         if lstat(path, &info) == 0 && info.st_ino == file { unlink(path) }
         // Closing the write end wakes the thread, which closes the rest.
         close(wake)
+        pending.closeAll()
     }
 
     /// Binds inside a private folder and only then moves the socket to `path`, so it is never
@@ -73,7 +80,9 @@ public final class Server: @unchecked Sendable {
         return info.st_ino
     }
 
-    private static func run(listener: Int32, stopped: Int32, onCommand: @Sendable (Command) -> Void) {
+    private static func run(listener: Int32, stopped: Int32, pending: PendingReplies,
+                            onCommand: @Sendable (Command) -> Void,
+                            onRequest: @Sendable (Command, Reply) -> Void) {
         defer {
             close(listener)
             close(stopped)
@@ -84,21 +93,36 @@ public final class Server: @unchecked Sendable {
                 usleep(100_000)  // Out of descriptors, for one: do not spin.
                 continue
             }
+            var on: Int32 = 1
+            setsockopt(connection, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+            _ = fcntl(connection, F_SETFD, FD_CLOEXEC)
+            _ = fcntl(connection, F_SETFL, O_NONBLOCK)
             autoreleasepool {
-                if let data = read(connection, stopped: stopped),
-                   let command = try? JSONDecoder().decode(Command.self, from: data) {
+                guard let data = read(connection, stopped: stopped),
+                      let command = try? JSONDecoder().decode(Command.self, from: data) else {
+                    close(connection)
+                    return
+                }
+                switch command {
+                case .permission:
+                    // The reply owns the connection now.
+                    let reply = Reply(connection: connection)
+                    pending.add(reply)
+                    onRequest(command, reply)
+                default:
                     onCommand(command)
+                    close(connection)
                 }
             }
-            close(connection)
         }
     }
 
-    /// The whole message, or `nil` if it is too large, too slow or the server is stopping.
+    /// The whole message, which ends at a line break or when the client closes. `nil` if it is
+    /// too large, too slow or the server is stopping.
     private static func read(_ connection: Int32, stopped: Int32) -> Data? {
         var data = Data()
         var chunk = [UInt8](repeating: 0, count: 64 * 1024)
-        // A client that never closes must not block the others for good.
+        // A client that never ends must not block the others for good.
         let deadline = DispatchTime.now() + .seconds(2)
         while true {
             let now = DispatchTime.now()
@@ -111,8 +135,11 @@ public final class Server: @unchecked Sendable {
                 if errno == EAGAIN || errno == EINTR { continue }
                 return nil
             }
-            guard data.count + count <= maxMessageSize else { return nil }
-            data.append(contentsOf: chunk[0..<count])
+            let end = chunk[0..<count].firstIndex(of: UInt8(ascii: "\n"))
+            let part = chunk[0..<(end ?? count)]
+            guard data.count + part.count <= maxMessageSize else { return nil }
+            data.append(contentsOf: part)
+            if end != nil { return data }
         }
     }
 

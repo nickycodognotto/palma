@@ -3,7 +3,7 @@ import Preferences
 
 /// Who a notice comes from. The raw value is `Notice.source`.
 enum NoticeSource: String, CaseIterable {
-    case claude, codex, octtum, timer, coffee, github, command, battery, system, tray
+    case claude, codex, octtum, timer, coffee, github, command, longCommand, battery, system, tray
 
     /// Names this version does not know come from a command.
     init(_ source: String) {
@@ -20,6 +20,7 @@ enum NoticeSource: String, CaseIterable {
         case .coffee: .noticeCoffee
         case .github: .noticeGitHub
         case .command: .noticeCommand
+        case .longCommand: .noticeLongCommand
         case .battery: .noticeBattery
         case .system: .noticeSystem
         case .tray: nil
@@ -34,7 +35,7 @@ enum NoticeSource: String, CaseIterable {
         case .timer: "Timer"
         case .coffee: "Café"
         case .github: "GitHub"
-        case .command: "Terminal"
+        case .command, .longCommand: "Terminal"
         case .battery: "Energia"
         case .system: "Sistema"
         case .tray: "Bandeja"
@@ -49,7 +50,7 @@ enum NoticeSource: String, CaseIterable {
         case .timer: "bell.fill"
         case .coffee: "cup.and.saucer.fill"
         case .github: "arrow.triangle.pull"
-        case .command: "terminal"
+        case .command, .longCommand: "terminal"
         case .battery: "bolt.fill"
         case .system: "desktopcomputer"
         case .tray: "tray.fill"
@@ -65,6 +66,7 @@ enum NoticeSource: String, CaseIterable {
         case .coffee: Color(hex: 0xedbd8c)
         case .github: Color(hex: 0xc9b8ff)
         case .command: Color(hex: 0xff9a76)
+        case .longCommand: Color(hex: 0x5fd38d)
         case .battery: Color(hex: 0x5fd38d)
         case .system: Color(hex: 0xe9e9ee)
         case .tray: Color(hex: 0xff9a76)

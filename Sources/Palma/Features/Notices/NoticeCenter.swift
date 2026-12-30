@@ -52,6 +52,11 @@ final class NoticeCenter: ObservableObject {
         sync()
     }
 
+    /// On screen or still in line.
+    func contains(id: String) -> Bool {
+        queue.contains(id: id)
+    }
+
     func setHovering(_ hovering: Bool) {
         queue.setHovering(hovering, at: uptime())
         sync()

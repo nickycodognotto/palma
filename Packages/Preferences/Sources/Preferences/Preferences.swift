@@ -10,7 +10,7 @@ public enum Feature: String, CaseIterable, Sendable {
     case closedMusic, closedTimer, closedAgents, closedCoffee
     case noticeClaude, noticeCodex, noticeOcttum, noticeTimer, noticeCoffee, noticeCommand
     case noticeLongCommand, noticeBattery, noticeSystem, noticeGitHub, noticeCapsLock
-    case openOnHover, volumeInNotch, screenshotsInTray
+    case openOnHover, volumeInNotch, screenshotsInTray, clockSound
 }
 
 /// Tab order, hidden tabs, last tab and features, saved in `UserDefaults`.

@@ -19,6 +19,7 @@ var modules: [Target.Dependency] = [
     .product(name: "Preferences", package: "Preferences"),
     .product(name: "Shelf", package: "Shelf"),
     .product(name: "SystemStats", package: "SystemStats"),
+    .target(name: "SwiftTerm"),
 ]
 
 let package = Package(
@@ -45,6 +46,8 @@ let package = Package(
     ],
     targets: [
         .executableTarget(name: "Palma", dependencies: modules),
+        // Vendored: its own Package.swift asks for packages from the internet.
+        .target(name: "SwiftTerm", path: "Vendor/SwiftTerm/Sources/SwiftTerm", exclude: ["Mac/README.md"]),
     ],
     swiftLanguageModes: [.v5]
 )

@@ -39,41 +39,41 @@ public enum ClaudeSettings {
         return try serialize(settings)
     }
 
-    private static func parse(_ data: Data) throws -> [String: Any] {
+    static func parse(_ data: Data) throws -> [String: Any] {
         guard let settings = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw InvalidSettings()
         }
         return settings
     }
 
-    private static func serialize(_ settings: [String: Any]) throws -> Data {
+    static func serialize(_ settings: [String: Any]) throws -> Data {
         // Sorted keys make the output stable from one call to the next.
         try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
     }
 
-    private static func hooks(of settings: [String: Any]) throws -> [String: Any]? {
+    static func hooks(of settings: [String: Any]) throws -> [String: Any]? {
         guard let value = settings["hooks"] else { return nil }
         guard let hooks = value as? [String: Any] else { throw InvalidSettings() }
         return hooks
     }
 
-    private static func groups(of event: String, in hooks: [String: Any]) throws -> [Any] {
+    static func groups(of event: String, in hooks: [String: Any]) throws -> [Any] {
         guard let value = hooks[event] else { return [] }
         guard let groups = value as? [Any] else { throw InvalidSettings() }
         return groups
     }
 
-    private static func contains(_ command: String, in group: Any) -> Bool {
+    static func contains(_ command: String, in group: Any) -> Bool {
         let entries = (group as? [String: Any])?["hooks"] as? [Any] ?? []
         return entries.contains { isCommand(command, $0) }
     }
 
-    private static func isCommand(_ command: String, _ entry: Any) -> Bool {
+    static func isCommand(_ command: String, _ entry: Any) -> Bool {
         (entry as? [String: Any])?["command"] as? String == command
     }
 
     /// The group without the command, or nil when nothing is left in it.
-    private static func removing(_ command: String, from group: Any) -> Any? {
+    static func removing(_ command: String, from group: Any) -> Any? {
         guard contains(command, in: group),
               var object = group as? [String: Any],
               let entries = object["hooks"] as? [Any]

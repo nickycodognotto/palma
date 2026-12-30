@@ -9,7 +9,9 @@ MainActor.assumeIsolated {
     let socket = AgentsModel.socketPath(in: FeatureContext.defaultFolder)
     if let code = CommandLineClient.run(Array(arguments.dropFirst()),
                                         input: { (try? FileHandle.standardInput.readToEnd()) ?? Data() },
-                                        send: { try Client.send($0, to: socket) }) {
+                                        send: { try Client.send($0, to: socket) },
+                                        request: { try Client.request($0, to: socket, timeout: $1) },
+                                        output: { try? FileHandle.standardOutput.write(contentsOf: $0) }) {
         exit(code)
     }
 

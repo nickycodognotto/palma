@@ -40,12 +40,19 @@ final class TrayModel: ObservableObject {
         endedDragCount = dragPasteboard.changeCount
     }
 
-    /// Keeps the files and says so. The files themselves stay where they are.
-    func drop(_ urls: [URL]) {
-        let existing = urls.filter { $0.isFileURL && FileManager.default.fileExists(atPath: $0.path) }
+    /// Keeps the files that exist, without a notice. The files themselves stay where they are.
+    func keep(_ urls: [URL]) {
+        let existing = existing(urls)
         guard !existing.isEmpty else { return }
         shelf.add(existing)
         publish()
+    }
+
+    /// Keeps the files and says so.
+    func drop(_ urls: [URL]) {
+        let existing = existing(urls)
+        guard !existing.isEmpty else { return }
+        keep(existing)
         let paths = Set(existing.map { $0.resolvingSymlinksInPath().path })
         let kept = files.filter { paths.contains($0.path) }
         guard let first = kept.first else { return }
@@ -70,6 +77,10 @@ final class TrayModel: ObservableObject {
     func refresh() {
         shelf.refresh()
         publish()
+    }
+
+    private func existing(_ urls: [URL]) -> [URL] {
+        urls.filter { $0.isFileURL && FileManager.default.fileExists(atPath: $0.path) }
     }
 
     private func publish() {

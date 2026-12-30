@@ -55,6 +55,7 @@ final class NotchController {
         }
         features.volume.onChange = { [weak self] in self?.broadcast(.volumeChanged) }
         features.context.openTab = { [weak self] tab in self?.open(tab) }
+        features.terminal.onFocusChange = { [weak self] in self?.updateEscape() }
     }
 
     private func noticeShown() {
@@ -254,6 +255,7 @@ final class NotchController {
     }
 
     private func updateEscape() {
-        escape.isEnabled = screens.values.contains { $0.model.mode == .open }
+        // The programs of the terminal use Escape.
+        escape.isEnabled = !features.terminal.isFocused && screens.values.contains { $0.model.mode == .open }
     }
 }

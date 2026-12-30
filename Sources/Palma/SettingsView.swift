@@ -12,6 +12,7 @@ struct SettingsView: View {
         (.openOnHover, "Abrir ao passar o mouse"),
         (.volumeInNotch, "Volume do Mac no notch"),
         (.screenshotsInTray, "Guardar prints na Bandeja"),
+        (.clockSound, "Som no timer e no alarme"),
     ]
     private static let closed: [(Feature, String)] = [
         (.closedMusic, "Música"),
@@ -30,7 +31,7 @@ struct SettingsView: View {
         (.noticeLongCommand, "Comando demorado terminou"),
         (.noticeCommand, "Comando notify"),
         (.noticeBattery, "Bateria e energia"),
-        (.noticeSystem, "Fones, Wi-Fi, disco e Foco"),
+        (.noticeSystem, "Fones, Wi-Fi e disco"),
     ]
 
     var body: some View {
@@ -46,6 +47,11 @@ struct SettingsView: View {
     private var connections: some View {
         Form {
             AgentsSettings(model: features.agents)
+            PermissionSettings(model: features.permissions)
+            QuotaSettings(model: features.quota)
+            LongCommandSettings(model: features.longCommands)
+            TerminalSettings(model: features.terminal)
+            SoundSettings(model: features.sound)
             NotesSettings(model: features.notes)
             DevSettings(model: features.dev)
         }

@@ -7,15 +7,21 @@ struct AgentsTab: TabContent {
     private static let fitting = 3
 
     @ObservedObject private var model: AgentsModel
+    private let quota: QuotaModel
 
     init(features: Features) {
         model = features.agents
+        quota = features.quota
     }
 
     var body: some View {
-        content
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
+        SplitRow(leading: 1.3, trailing: 1) {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
+        } second: {
+            QuotaCard(model: quota)
+        }
     }
 
     @ViewBuilder private var content: some View {

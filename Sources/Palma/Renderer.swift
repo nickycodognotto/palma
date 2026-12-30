@@ -25,7 +25,7 @@ enum Renderer {
             .appendingPathComponent("palma-render-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: data) }
         // Never started, so nothing watches the Mac.
-        let features = Features(context: FeatureContext(folder: data, store: store))
+        let features = Features(context: FeatureContext(folder: data, store: store, home: data))
         let state = AppState(preferences: features.context.preferences)
         state.battery = BatteryStatus(percent: 84, isCharging: false, isLowPowerMode: false)
 

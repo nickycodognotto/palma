@@ -8,10 +8,6 @@ import Notices
 /// The messages of the agents stay in memory: never log them or write them to disk.
 @MainActor
 final class AgentsModel: ObservableObject {
-    nonisolated static var defaultClaudeSettings: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/settings.json")
-    }
-
     /// The command line inside the app. It only exists when `isInsideApp`.
     nonisolated static var helperPath: String {
         Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/palma").path
@@ -22,12 +18,17 @@ final class AgentsModel: ObservableObject {
     }
 
     nonisolated static var defaultHookCommand: String {
+        "\(quotedHelper) hook claude"
+    }
+
+    /// `helperPath` between quotes, ready for a shell.
+    nonisolated static var quotedHelper: String {
         // Claude Code runs it in a shell, and these still mean something between double quotes.
         var path = helperPath
         for character in ["\\", "\"", "$", "`"] {
             path = path.replacingOccurrences(of: character, with: "\\" + character)
         }
-        return "\"\(path)\" hook claude"
+        return "\"\(path)\""
     }
 
     nonisolated static func socketPath(in folder: URL) -> String {
@@ -35,7 +36,7 @@ final class AgentsModel: ObservableObject {
     }
 
     private let context: FeatureContext
-    private let claudeSettings: URL
+    private let claudeSettings: EditableFile
     private let hookCommand: String
     private var board = AgentBoard()
     private var server: Server?
@@ -47,11 +48,18 @@ final class AgentsModel: ObservableObject {
     var isWorking: Bool { board.isWorking }
     /// Called only when `isWorking` changes.
     var onWorkingChange: (Bool) -> Void = { _ in }
+    /// The commands that are not about agents.
+    var onCommand: (Command) -> Void = { _ in }
+    /// The commands that wait for an answer.
+    var onRequest: (Command, Reply) -> Void = { _, _ in }
+    /// Whether the question of this Claude session is already on screen.
+    var isAskingPermission: (String) -> Bool = { _ in false }
 
-    init(context: FeatureContext, claudeSettings: URL = AgentsModel.defaultClaudeSettings,
+    init(context: FeatureContext, claudeSettings: URL? = nil,
          hookCommand: String = AgentsModel.defaultHookCommand) {
         self.context = context
-        self.claudeSettings = claudeSettings
+        self.claudeSettings = EditableFile(
+            url: claudeSettings ?? context.home.appendingPathComponent(".claude/settings.json"))
         self.hookCommand = hookCommand
         readConnection()
     }
@@ -61,12 +69,16 @@ final class AgentsModel: ObservableObject {
         guard server == nil else { return }
         do {
             try FileManager.default.createDirectory(at: context.folder, withIntermediateDirectories: true)
-            server = try Server(path: Self.socketPath(in: context.folder)) { [weak self] command in
+            server = try Server(path: Self.socketPath(in: context.folder), onCommand: { [weak self] command in
                 // The main queue keeps the order of arrival.
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated { self?.receive(command) }
                 }
-            }
+            }, onRequest: { [weak self] command, reply in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { self?.onRequest(command, reply) }
+                }
+            })
         } catch {
             NSLog("Palma: não foi possível ouvir os avisos: %@", String(describing: error))
             return
@@ -89,18 +101,26 @@ final class AgentsModel: ObservableObject {
             default: nil
             }
             guard let event else { return }
-            apply(event)
+            // The question is on screen, with its own buttons.
+            if event.source == .claude, event.state == .waiting, isAskingPermission(event.session) { return }
+            update(event)
             showNotice(for: event)
         case let .notify(title, detail, source):
             if source == AgentSource.octtum.rawValue {
-                apply(AgentEvent(source: .octtum, session: source, project: detail,
-                                 state: .finished, message: title))
+                update(AgentEvent(source: .octtum, session: source, project: detail,
+                                  state: .finished, message: title))
             }
             context.notices.post(Notice(id: UUID().uuidString, source: source, title: title, detail: detail))
+        case .commandFinished, .quota:
+            onCommand(command)
+        case .permission:
+            // Arrives through `onRequest`, with someone waiting for the answer.
+            break
         }
     }
 
-    private func apply(_ event: AgentEvent) {
+    /// Changes the sessions without a notice.
+    func update(_ event: AgentEvent) {
         let wasWorking = isWorking
         board.apply(event)
         sessions = board.sessions
@@ -134,21 +154,20 @@ final class AgentsModel: ObservableObject {
     // MARK: - Claude Code
 
     func connectClaude() throws {
-        let file = try realSettingsFile()
-        let original = try contents(of: file)
-        try save(ClaudeSettings.install(in: original, command: hookCommand), to: file, replacing: original)
+        let original = try claudeSettings.read()
+        try claudeSettings.write(ClaudeSettings.install(in: original, command: hookCommand), replacing: original)
+        readConnection()
     }
 
     func disconnectClaude() throws {
-        let file = try realSettingsFile()
-        guard let original = try contents(of: file) else { return readConnection() }
-        try save(ClaudeSettings.remove(from: original, command: hookCommand), to: file, replacing: original)
+        guard let original = try claudeSettings.read() else { return readConnection() }
+        try claudeSettings.write(ClaudeSettings.remove(from: original, command: hookCommand), replacing: original)
+        readConnection()
     }
 
     /// Connected means that installing the hook again would change nothing.
     private func readConnection() {
-        guard let file = try? realSettingsFile(),
-              let data = try? contents(of: file),
+        guard let data = try? claudeSettings.read(),
               let installed = try? ClaudeSettings.install(in: data, command: hookCommand),
               let before = try? JSONSerialization.jsonObject(with: data) as? NSDictionary,
               let after = try? JSONSerialization.jsonObject(with: installed) as? NSDictionary
@@ -157,53 +176,5 @@ final class AgentsModel: ObservableObject {
             return
         }
         isClaudeConnected = before == after
-    }
-
-    /// Follows symbolic links, even to a file that does not exist yet, so the link survives a save.
-    private func realSettingsFile() throws -> URL {
-        let manager = FileManager.default
-        var file = claudeSettings
-        for _ in 0..<32 {
-            guard let target = try? manager.destinationOfSymbolicLink(atPath: file.path) else { return file }
-            file = URL(fileURLWithPath: target, relativeTo: file.deletingLastPathComponent().resolvingSymlinksInPath())
-                .standardizedFileURL
-        }
-        throw CocoaError(.fileReadUnknown)
-    }
-
-    /// `nil` when there is no file. A file that cannot be read throws, so it is never replaced.
-    private func contents(of file: URL) throws -> Data? {
-        do {
-            return try Data(contentsOf: file)
-        } catch CocoaError.fileReadNoSuchFile {
-            return nil
-        }
-    }
-
-    /// Keeps a copy of the first original, then replaces the file at once, with the same permissions.
-    private func save(_ data: Data, to file: URL, replacing original: Data?) throws {
-        let manager = FileManager.default
-        let folder = file.deletingLastPathComponent()
-        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
-
-        var permissions = 0o600
-        if original != nil {
-            let attributes = try manager.attributesOfItem(atPath: file.path)
-            permissions = attributes[.posixPermissions] as? Int ?? permissions
-            let backup = folder.appendingPathComponent(file.lastPathComponent + ".palma-backup")
-            if !manager.fileExists(atPath: backup.path) {
-                try manager.copyItem(at: file, to: backup)
-            }
-        }
-
-        let staged = folder.appendingPathComponent(".palma-\(UUID().uuidString)")
-        defer { try? manager.removeItem(at: staged) }
-        // Private until it has the right permissions: the settings may hold keys.
-        guard manager.createFile(atPath: staged.path, contents: data, attributes: [.posixPermissions: 0o600]) else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-        try manager.setAttributes([.posixPermissions: permissions], ofItemAtPath: staged.path)
-        guard rename(staged.path, file.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
-        readConnection()
     }
 }
