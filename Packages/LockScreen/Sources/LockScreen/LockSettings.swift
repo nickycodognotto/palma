@@ -1,0 +1,82 @@
+import Foundation
+
+public enum ClockStyle: String, Codable, CaseIterable, Sendable {
+    case classic, rounded, thin, wide, tall, terminal, italic, stacked
+}
+
+/// Saved as one string: `white`, `cover` or `#RRGGBB`.
+public enum ClockColor: Codable, Equatable, Sendable {
+    case white, cover
+    /// `#RRGGBB`
+    case custom(String)
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let value = try container.decode(String.self)
+        switch value {
+        case "white": self = .white
+        case "cover": self = .cover
+        default:
+            guard RGB(hex: value) != nil else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown clock color")
+            }
+            self = .custom(value)
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .white: try container.encode("white")
+        case .cover: try container.encode("cover")
+        case .custom(let hex): try container.encode(hex)
+        }
+    }
+}
+
+/// What the person chose for the lock screen. Starts off, with every part on.
+public struct LockSettings: Codable, Equatable, Sendable {
+    private static let key = "lockScreen"
+    private static let sizeLimits = 0.7...1.3
+
+    public var isOn = false
+    public var showsClock = true
+    public var showsDate = true
+    public var showsCover = true
+    public var showsBackground = true
+    public var showsControls = true
+    public var clockStyle = ClockStyle.classic
+    public var clockColor = ClockColor.white
+    /// 1 is the normal size. Kept between 0.7 and 1.3 when read.
+    public var clockSize = 1.0
+
+    public init() {}
+
+    /// A missing or unknown value keeps its default, without losing the others.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys, into value: inout T) {
+            if let saved = try? values.decode(T.self, forKey: key) { value = saved }
+        }
+        read(.isOn, into: &isOn)
+        read(.showsClock, into: &showsClock)
+        read(.showsDate, into: &showsDate)
+        read(.showsCover, into: &showsCover)
+        read(.showsBackground, into: &showsBackground)
+        read(.showsControls, into: &showsControls)
+        read(.clockStyle, into: &clockStyle)
+        read(.clockColor, into: &clockColor)
+        read(.clockSize, into: &clockSize)
+        clockSize = min(max(clockSize, Self.sizeLimits.lowerBound), Self.sizeLimits.upperBound)
+    }
+
+    public static func load(from store: UserDefaults) -> LockSettings {
+        guard let data = store.data(forKey: key) else { return LockSettings() }
+        return (try? JSONDecoder().decode(LockSettings.self, from: data)) ?? LockSettings()
+    }
+
+    public func save(to store: UserDefaults) {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        store.set(data, forKey: Self.key)
+    }
+}
