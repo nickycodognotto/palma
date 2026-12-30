@@ -28,11 +28,11 @@ struct CoffeeTab: TabContent {
             // The time only goes on while this tab is on screen.
             if let until = model.until {
                 // Ticks on each whole minute before the end.
-                TimelineView(.periodic(from: until.addingTimeInterval(-86_400), by: 60)) { timeline in
-                    StatusLine(model: model, date: timeline.date)
+                TimelineView(.periodic(from: until.addingTimeInterval(-86_400), by: 60)) { _ in
+                    statusLine(model.statusText)
                 }
             } else {
-                StatusLine(model: model, date: nil)
+                statusLine(model.statusText)
             }
             Spacer(minLength: 0)
             if model.choice != nil {
@@ -42,6 +42,13 @@ struct CoffeeTab: TabContent {
             }
         }
         .frame(height: 26)
+    }
+
+    /// Takes the text already read, so a view with the same inputs never keeps an old one.
+    private func statusLine(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 15, weight: .semibold))
+            .monospacedDigit()
     }
 
     private var chips: some View {
@@ -98,18 +105,6 @@ struct CoffeeTab: TabContent {
         case .noLimit: "Sem limite"
         case .untilAgentsFinish: "Até os agentes terminarem"
         }
-    }
-}
-
-/// Takes the date so that each tick draws the text again.
-private struct StatusLine: View {
-    let model: CoffeeModel
-    let date: Date?
-
-    var body: some View {
-        Text(model.statusText)
-            .font(.system(size: 15, weight: .semibold))
-            .monospacedDigit()
     }
 }
 
