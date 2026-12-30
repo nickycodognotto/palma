@@ -44,13 +44,21 @@ struct NoticeOutline: View {
     }
 
     var body: some View {
+        // The animation draws outside the main actor, so it takes these as values.
+        let edge = NoticeEdge(shape: shape)
+        let color = color
+        // Twice as wide as it looks: the half outside the body is clipped away.
+        let style = StrokeStyle(lineWidth: 3, lineCap: .round)
         Group {
             if reduceMotion {
-                line(length: 1)
+                edge.stroke(color, style: style)
             } else {
                 Color.clear
                     .keyframeAnimator(initialValue: Light(), trigger: run) { content, light in
-                        content.overlay { line(length: light.length).opacity(light.opacity) }
+                        content.overlay {
+                            edge.trim(from: 0.5 - light.length / 2, to: 0.5 + light.length / 2)
+                                .stroke(color.opacity(light.opacity), style: style)
+                        }
                     } keyframes: { _ in
                         KeyframeTrack(\.length) {
                             MoveKeyframe(0)
@@ -74,16 +82,9 @@ struct NoticeOutline: View {
                     }
             }
         }
+        .mask { shape }
         .onChange(of: key, initial: true) { run += 1 }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-
-    /// Twice as wide as it looks: the half outside the body is clipped away.
-    private func line(length: Double) -> some View {
-        NoticeEdge(shape: shape)
-            .trim(from: 0.5 - length / 2, to: 0.5 + length / 2)
-            .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            .mask { shape }
     }
 }
