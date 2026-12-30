@@ -4,10 +4,10 @@ Cada pasta é um plano do Octtum. Os testes já estão em `Packages/*/Tests` e n
 
 | Etapa | Situação |
 |---|---|
-| `1-base` | Pronta para rodar. Termina com a aprovação visual do Nícolas |
-| `2-modulos` | Pronta para rodar, antes ou depois da 1 |
-| 3. Abas e permissões | A escrever com o Arquiteto depois que a base for aprovada |
-| `4-tela-de-bloqueio` | Pronta para rodar, depois que a 1 estiver na `main`. A música de verdade chega com o player da etapa 3 |
+| `1-base` | Feita |
+| `2-modulos` | Feita. Os módulos já estão ligados ao app no `Package.swift`, ainda sem uso |
+| 3. Abas e permissões | A escrever com o Arquiteto |
+| `4-tela-de-bloqueio` | Feita; falta testar bloqueando o Mac. A música de verdade chega com o player da etapa 3 |
 | 5. Lançamento | A escrever: ícone do app a partir de `docs/logo/palma.svg`, instalador, página e vídeo |
 
 ## O que a etapa 3 precisa cobrir

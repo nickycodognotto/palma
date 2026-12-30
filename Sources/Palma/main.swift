@@ -18,6 +18,12 @@ MainActor.assumeIsolated {
         }
     }
 
+    // Opening the app instead would leave a script waiting forever.
+    if let unknown = arguments.dropFirst().first(where: { $0.hasPrefix("--") }) {
+        FileHandle.standardError.write(Data("Palma não conhece a opção \(unknown)\n".utf8))
+        exit(64)
+    }
+
     // The application keeps its delegate weakly; `run` never returns, so this local lives on.
     let application = NSApplication.shared
     let delegate = AppDelegate()
