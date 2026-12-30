@@ -17,6 +17,7 @@ final class SystemModel: ObservableObject {
     private static let missing = "–"
 
     private let context: FeatureContext
+    private let readBluetooth: @Sendable () async -> Data?
     private var latest: Sample?
     /// What the next reading is compared with.
     private var previous: (sample: Sample, date: Date)?
@@ -26,8 +27,10 @@ final class SystemModel: ObservableObject {
     private var diskFreeBefore: UInt64?
     private var watcher: SystemWatcher?
 
-    init(context: FeatureContext) {
+    init(context: FeatureContext,
+         readBluetooth: @escaping @Sendable () async -> Data? = { await SystemProfiler.bluetooth() }) {
         self.context = context
+        self.readBluetooth = readBluetooth
     }
 
     var cpuLabel: String {
@@ -110,7 +113,22 @@ final class SystemModel: ObservableObject {
     }
 
     func headphonesConnected(name: String) {
-        post(id: "headphones", title: "\(name) conectado", detail: "Fones de ouvido")
+        headphonesConnected(name: name, charge: nil)
+    }
+
+    /// Only Bluetooth headphones are asked for their charge, and the notice waits for the answer.
+    /// Cancel the task when the headphones leave or others come in.
+    func headphonesConnected(name: String, isBluetooth: Bool) async {
+        var charge: HeadphoneCharge?
+        if isBluetooth, let data = await readBluetooth() {
+            charge = HeadphoneCharge.parse(data, name: name)
+        }
+        guard !Task.isCancelled else { return }
+        headphonesConnected(name: name, charge: charge)
+    }
+
+    private func headphonesConnected(name: String, charge: HeadphoneCharge?) {
+        post(id: "headphones", title: "\(name) conectado", detail: charge?.label ?? "Fones de ouvido")
     }
 
     func diskChecked(free: UInt64) {
