@@ -101,9 +101,9 @@ struct DevTab: TabContent {
                 .fontWeight(.semibold)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Abrir") { model.open(port) }
-                .buttonStyle(DevChip())
-                .accessibilityLabel("Abrir porta \(String(port.port))")
+            FeedbackButton(title: "Abrir", done: "Abrindo",
+                           label: "Abrir porta \(String(port.port))",
+                           doneLabel: "Abrindo porta \(String(port.port))") { model.open(port) }
             Button("Encerrar") { Task { await model.close(port) } }
                 .buttonStyle(DevChip())
                 .accessibilityLabel("Encerrar \(port.process) na porta \(String(port.port))")
@@ -119,7 +119,8 @@ struct DevTab: TabContent {
             note("Para ver os PRs, instale o GitHub CLI com “brew install gh” e depois rode “gh auth login” no Terminal.")
         } else if !model.requests.isEmpty {
             list {
-                ForEach(model.requests, id: \.pullRequest.url) { request in
+                // By position: two folders of one repository list the same pull request.
+                ForEach(Array(model.requests.enumerated()), id: \.offset) { _, request in
                     requestRow(request)
                 }
             }
@@ -199,9 +200,9 @@ struct DevTab: TabContent {
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.dim)
                 .fixedSize()
-            Button(app) { open(project.folder, with: editor) }
-                .buttonStyle(DevChip())
-                .accessibilityLabel("Abrir \(name) no \(app)")
+            FeedbackButton(title: app, done: "Abrindo",
+                           label: "Abrir \(name) no \(app)",
+                           doneLabel: "Abrindo \(name) no \(app)") { open(project.folder, with: editor) }
         }
     }
 
@@ -226,10 +227,10 @@ struct DevTab: TabContent {
                     .frame(height: 28)
                     .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
                     .accessibilityLabel("Texto para converter")
-                Button("Copiar") { model.copyOutput() }
-                    .buttonStyle(DevChip())
+                FeedbackButton(title: "Copiar", done: "Copiado",
+                               label: "Copiar o resultado",
+                               doneLabel: "Resultado copiado") { model.copyOutput() }
                     .disabled(model.output.isEmpty)
-                    .accessibilityLabel("Copiar o resultado")
             }
             ScrollView {
                 Text(model.output.isEmpty ? "Escolha uma ferramenta." : model.output)
@@ -285,6 +286,33 @@ struct DevTab: TabContent {
         case .uuid: "UUID"
         case .date: "Data"
         case .color: "Cor"
+        }
+    }
+}
+
+/// A chip that says for a moment what it has just done.
+private struct FeedbackButton: View {
+    let title: String
+    let done: String
+    let label: String
+    let doneLabel: String
+    let action: () -> Void
+    @State private var taps = 0
+    @State private var isDone = false
+
+    var body: some View {
+        Button(isDone ? done : title) {
+            action()
+            isDone = true
+            taps += 1
+        }
+        .buttonStyle(DevChip())
+        .accessibilityLabel(isDone ? doneLabel : label)
+        // A new tap starts the wait again.
+        .task(id: taps) {
+            guard isDone else { return }
+            try? await Task.sleep(for: .milliseconds(900))
+            if !Task.isCancelled { isDone = false }
         }
     }
 }

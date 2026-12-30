@@ -40,6 +40,8 @@ final class DevModel: ObservableObject {
     @Published private(set) var hasReadRequests = false
     @Published private(set) var isGitHubMissing = false
     @Published private(set) var didRequestsFail = false
+    /// A process that was asked to leave and still had its port.
+    private var lingering: OpenPort?
 
     /// Pull requests of each project, by folder path. A missing entry was never read.
     private var known: [String: [PullRequest]] = [:]
@@ -98,6 +100,10 @@ final class DevModel: ObservableObject {
         if let found {
             ports = found
             if portMessage == Self.unreadablePorts { portMessage = nil }
+            if let port = lingering, !found.contains(port) {
+                lingering = nil
+                portMessage = nil
+            }
         } else {
             portMessage = Self.unreadablePorts
         }
@@ -111,6 +117,7 @@ final class DevModel: ObservableObject {
     /// Sends SIGTERM, only after a new reading shows that the same process still uses the port.
     func close(_ port: OpenPort) async {
         portMessage = nil
+        lingering = nil
         guard let found = await readPorts() else {
             portMessage = "Não deu para conferir a porta \(port.port), então nada foi encerrado."
             return
@@ -134,6 +141,11 @@ final class DevModel: ObservableObject {
         // Gives the process a moment to leave before reading again.
         try? await Task.sleep(for: .milliseconds(500))
         await refreshPorts()
+        // A failed reading has its own message, and says nothing about the process.
+        if portMessage == nil, ports.contains(port) {
+            lingering = port
+            portMessage = "\(port.process) recebeu o pedido, mas ainda usa a porta \(port.port)."
+        }
     }
 
     private static let unreadablePorts = "Não deu para ler as portas."
