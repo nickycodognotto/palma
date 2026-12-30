@@ -5,10 +5,12 @@ import SwiftUI
 struct DevTab: TabContent {
     static let height: CGFloat = 180
     @ObservedObject private var model: DevModel
+    @ObservedObject private var reviews: ReviewsModel
     @Environment(\.setNotchTyping) private var setNotchTyping
 
     init(features: Features) {
         model = features.dev
+        reviews = features.reviews
     }
 
     /// What is on screen. Changing it starts the reading again.
@@ -38,7 +40,10 @@ struct DevTab: TabContent {
                 try? await Task.sleep(for: .seconds(5), tolerance: .seconds(1))
             }
         case .github:
+            // At once: neither reading waits for the other.
+            async let asked: Void = reviews.refresh()
             await model.refreshRequests()
+            await asked
         case .projects:
             await model.refreshProjects()
         case .converter:
@@ -113,17 +118,26 @@ struct DevTab: TabContent {
     // MARK: - GitHub
 
     @ViewBuilder private var requests: some View {
-        if model.folders.isEmpty {
-            noFolders
-        } else if model.isGitHubMissing {
-            note("Para ver os PRs, instale o GitHub CLI com “brew install gh” e depois rode “gh auth login” no Terminal.")
-        } else if !model.requests.isEmpty {
+        // Those that ask for a review come first, with or without chosen folders.
+        let asked = reviews.requests
+        let askedURLs = Set(asked.map(\.url))
+        // Without folders or without `gh`, the message says more than an old list of the projects.
+        let others = model.folders.isEmpty || model.isGitHubMissing
+            ? [] : model.requests.filter { !askedURLs.contains($0.pullRequest.url) }
+        if !asked.isEmpty || !others.isEmpty {
             list {
+                ForEach(asked, id: \.url) { request in
+                    reviewRow(request)
+                }
                 // By position: two folders of one repository list the same pull request.
-                ForEach(Array(model.requests.enumerated()), id: \.offset) { _, request in
+                ForEach(Array(others.enumerated()), id: \.offset) { _, request in
                     requestRow(request)
                 }
             }
+        } else if model.folders.isEmpty {
+            noFolders
+        } else if model.isGitHubMissing {
+            note("Para ver os PRs, instale o GitHub CLI com “brew install gh” e depois rode “gh auth login” no Terminal.")
         } else if !model.hasReadRequests {
             note("Lendo…")
         } else if model.didRequestsFail {
@@ -133,14 +147,25 @@ struct DevTab: TabContent {
         }
     }
 
+    private func reviewRow(_ request: ReviewRequest) -> some View {
+        pullRow(title: request.title, project: request.project, number: request.number,
+                state: "Pede sua revisão", color: Self.review) { reviews.open(request) }
+    }
+
     private func requestRow(_ request: DevModel.Request) -> some View {
         let pull = request.pullRequest
         let (state, color) = appearance(of: pull.state)
-        return Button { model.open(pull) } label: {
+        return pullRow(title: pull.title, project: request.project, number: pull.number,
+                       state: state, color: color) { model.open(pull) }
+    }
+
+    private func pullRow(title: String, project: String, number: Int, state: String, color: Color,
+                         action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             row {
                 Circle().fill(color).frame(width: 9, height: 9).accessibilityHidden(true)
-                (Text(pull.title).fontWeight(.semibold)
-                    + Text("  \(request.project), PR \(String(pull.number))")
+                (Text(title).fontWeight(.semibold)
+                    + Text("  \(project), PR \(String(number))")
                         .font(.system(size: 13)).foregroundColor(Palette.dim))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -156,12 +181,14 @@ struct DevTab: TabContent {
         .accessibilityHint("Abre o PR no navegador")
     }
 
+    private static let review = Color(red: 0xc9 / 255, green: 0xb8 / 255, blue: 1)
+
     private func appearance(of state: PullRequest.State) -> (String, Color) {
         switch state {
         case .failing: ("Testes quebraram", Palette.danger)
         case .ready: ("Pronto para mesclar", Palette.ok)
         case .running: ("Testes rodando", Palette.warning)
-        case .waiting: ("Esperando revisão", Color(red: 0xc9 / 255, green: 0xb8 / 255, blue: 1))
+        case .waiting: ("Esperando revisão", Self.review)
         case .draft: ("Rascunho", Palette.dim)
         }
     }
