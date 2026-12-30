@@ -45,19 +45,17 @@ struct ActivityView: View {
         }
     }
 
-    /// Once a second for a running timer, once a minute for the coffee, and only while
-    /// the view is on screen. Anything else does not tick.
+    /// Once a second for a running timer, once a minute for a coffee with a time limit, which
+    /// VoiceOver says even when it is not on the right side. Only while the view is on screen.
     private var schedule: Ticks {
         let now = Date()
-        switch activity.content?.side {
-        case .timer where clock.countdown?.isPaused == false:
+        if activity.content?.side == .timer, clock.countdown?.isPaused == false {
             return Ticks(remaining: clock.remaining, step: 1, now: now)
-        case .coffee:
-            guard let until = coffee.until else { return Ticks() }
-            return Ticks(remaining: until.timeIntervalSince(features.context.now()), step: 60, now: now)
-        default:
-            return Ticks()
         }
+        if activity.content?.showsCup == true, let until = coffee.until {
+            return Ticks(remaining: until.timeIntervalSince(features.context.now()), step: 60, now: now)
+        }
+        return Ticks()
     }
 
     @ViewBuilder private var left: some View {
