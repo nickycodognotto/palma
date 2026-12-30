@@ -45,6 +45,11 @@ private func opened() -> NotchMachine { var m = machine(); m.handle(.pointerEnte
     var m = machine(); m.handle(.noticeShown, at: 0); m.handle(.pointerEntered, at: 0.1); m.tick(at: 1); m.handle(.noticeEnded, at: 2); m.tick(at: 3)
     #expect(m.mode == .rest)
 }
+@Test func openAskedUnderANoticeAppearsAfterIt() {
+    var m = machine(); m.handle(.noticeShown, at: 0); m.handle(.pointerEntered, at: 0); m.handle(.open, at: 0)
+    #expect(m.mode == .notice); #expect(m.isOpen)
+    m.handle(.noticeEnded, at: 1); #expect(m.mode == .open)
+}
 @Test func priorities() {
     var m = machine()
     m.handle(.activity(true), at: 0); #expect(m.mode == .activity)

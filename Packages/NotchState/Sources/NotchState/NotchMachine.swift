@@ -5,7 +5,7 @@ public enum NotchMode: Sendable {
 
 /// Something that happened and may change what the notch shows.
 public enum NotchEvent: Sendable {
-    case pointerEntered, pointerExited, dragBegan, dragEnded, noticeShown, noticeEnded, volumeChanged, escape
+    case pointerEntered, pointerExited, dragBegan, dragEnded, open, noticeShown, noticeEnded, volumeChanged, escape
     case capsLock(Bool), activity(Bool), typing(Bool), selectTab(String)
 }
 
@@ -20,7 +20,8 @@ public struct NotchMachine: Sendable {
     /// The tab the panel reopens on. Only `selectTab` changes it.
     public private(set) var tab: String
 
-    private var isOpen = false
+    /// True while the panel is open, even with a notice over it.
+    public private(set) var isOpen = false
     private var openDeadline: Double?
     private var closeDeadline: Double?
     private var volumeDeadline: Double?
@@ -67,6 +68,11 @@ public struct NotchMachine: Sendable {
             } else if !isPointerInside {
                 scheduleClosing(at: time)
             }
+        case .open:
+            // Asked for, so it does not wait, and a notice in front does not forget it.
+            openDeadline = nil
+            closeDeadline = nil
+            if !isDragging { isOpen = true }
         case .escape:
             close()
         case .dragBegan:

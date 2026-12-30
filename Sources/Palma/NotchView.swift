@@ -2,22 +2,39 @@ import SwiftUI
 import Geometry
 import NotchState
 import NotchUI
+import Notices
 
-/// What the buttons of the notch do.
+/// What the buttons and fields of the notch do.
 struct NotchActions {
     var open: () -> Void = {}
     var select: (NotchTab) -> Void = { _ in }
     var settings: () -> Void = {}
+    var typing: (NotchTab, Bool) -> Void = { _, _ in }
+}
+
+private struct SetNotchTypingKey: EnvironmentKey {
+    static let defaultValue: (Bool) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+    /// A tab calls it with true while there is text in a field, and with false
+    /// when the field is empty or goes away. The notch does not close meanwhile.
+    var setNotchTyping: (Bool) -> Void {
+        get { self[SetNotchTypingKey.self] }
+        set { self[SetNotchTypingKey.self] = newValue }
+    }
 }
 
 /// The view inside a panel: the notch at the top center.
 struct NotchRootView: View {
     @ObservedObject var model: NotchModel
     @ObservedObject var state: AppState
+    let features: Features
     let actions: NotchActions
 
     var body: some View {
-        NotchView(mode: model.mode, screen: model.screen, state: state, actions: actions)
+        NotchView(mode: model.mode, screen: model.screen, state: state, features: features,
+                  notice: model.notice, actions: actions)
             .shadow(color: .black.opacity(model.mode == .open ? 0.45 : 0), radius: 18, y: 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .ignoresSafeArea()
@@ -29,10 +46,12 @@ struct NotchView: View {
     let mode: NotchMode
     let screen: ScreenInfo
     @ObservedObject var state: AppState
+    let features: Features
+    var notice: Notice?
     var actions = NotchActions()
 
     var body: some View {
-        let frame = NotchLayout.frame(for: mode, on: screen, tab: state.selectedTab)
+        let frame = frame(of: mode)
         let radii = NotchLayout.radii(for: mode)
         let shape = NotchShape(topRadius: radii.top, bottomRadius: radii.bottom)
         shape
@@ -49,7 +68,7 @@ struct NotchView: View {
     @ViewBuilder private var content: some View {
         switch mode {
         case .open:
-            sized(.open) { OpenPanel(screen: screen, state: state, actions: actions) }
+            sized(.open) { OpenPanel(screen: screen, state: state, features: features, actions: actions) }
                 .transition(.notchContent(delay: 0.05))
         case .capsLock:
             sized(.capsLock) {
@@ -66,22 +85,40 @@ struct NotchView: View {
             }
             // The black body grows first, then the words appear on it.
             .transition(.notchContent(delay: 0.20))
-        case .rest, .activity:
-            // The sides of the activity get their content with each feature.
-            sized(mode) { closedButton(label: "Abrir o notch") { EmptyView() } }
+        case .rest:
+            sized(.rest) { closedButton(label: "Abrir o notch") { EmptyView() } }
                 .transition(.notchContent(delay: 0.05))
-        case .volume, .notice, .drop:
-            EmptyView()
+        case .activity:
+            // The view says what is happening, so the button only adds what it does.
+            sized(.activity) {
+                closedButton(hint: "Abrir o notch") { ActivityView(features: features) }
+            }
+            .transition(.notchContent(delay: 0.05))
+        case .volume:
+            sized(.volume) { VolumeView(model: features.volume) }
+                .transition(.notchContent(delay: 0.05))
+        case .notice:
+            sized(.notice) { NoticeView(center: features.notices) }
+                .transition(.notchContent(delay: 0.20))
+        case .drop:
+            sized(.drop) { DropView(model: features.tray) }
+                .transition(.notchContent(delay: 0.10))
         }
     }
 
+    private func frame(of mode: NotchMode) -> NotchFrame {
+        NotchLayout.frame(for: mode, on: screen, tab: state.selectedTab, notice: notice)
+    }
+
     private func sized(_ mode: NotchMode, @ViewBuilder content: () -> some View) -> some View {
-        let frame = NotchLayout.frame(for: mode, on: screen, tab: state.selectedTab)
+        let frame = frame(of: mode)
         return content().frame(width: frame.width, height: frame.height, alignment: .top)
     }
 
-    private func closedButton(label: String, @ViewBuilder content: () -> some View) -> some View {
-        Button(action: actions.open) {
+    /// A button over the whole closed notch. Without a label, the content names it.
+    @ViewBuilder private func closedButton(label: String? = nil, hint: String = "",
+                                           @ViewBuilder content: () -> some View) -> some View {
+        let button = Button(action: actions.open) {
             ZStack {
                 Color.clear
                 content()
@@ -89,7 +126,11 @@ struct NotchView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        if let label {
+            button.accessibilityLabel(label)
+        } else {
+            button.accessibilityHint(hint)
+        }
     }
 }
 

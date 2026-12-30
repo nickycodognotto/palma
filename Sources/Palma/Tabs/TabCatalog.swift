@@ -4,7 +4,7 @@ import SwiftUI
 protocol TabContent: View {
     /// Height of the panel below the header.
     static var height: CGFloat { get }
-    init()
+    init(features: Features)
 }
 
 @MainActor
@@ -40,9 +40,9 @@ extension NotchTab {
 
     var contentHeight: CGFloat { page.height }
 
-    var content: AnyView { page.view() }
+    func content(_ features: Features) -> AnyView { page.view(features) }
 
-    private var page: (height: CGFloat, view: () -> AnyView) {
+    private var page: (height: CGFloat, view: (Features) -> AnyView) {
         switch self {
         case .home: Self.page(HomeTab.self)
         case .agents: Self.page(AgentsTab.self)
@@ -56,8 +56,8 @@ extension NotchTab {
         }
     }
 
-    private static func page<Content: TabContent>(_: Content.Type) -> (height: CGFloat, view: () -> AnyView) {
-        (Content.height, { AnyView(Content()) })
+    private static func page<Content: TabContent>(_: Content.Type) -> (height: CGFloat, view: (Features) -> AnyView) {
+        (Content.height, { AnyView(Content(features: $0)) })
     }
 }
 
@@ -66,10 +66,38 @@ struct TabPlaceholder: View {
     let tab: NotchTab
 
     var body: some View {
-        Text(tab.title)
+        PlaceholderCard(title: tab.title)
+    }
+}
+
+/// A card with only a name, until its feature is built.
+struct PlaceholderCard: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(Palette.secondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+/// Two cards side by side, with widths in the given proportion.
+struct SplitRow<First: View, Second: View>: View {
+    let leading: CGFloat
+    let trailing: CGFloat
+    @ViewBuilder let first: () -> First
+    @ViewBuilder let second: () -> Second
+
+    var body: some View {
+        GeometryReader { geometry in
+            let spacing: CGFloat = 8
+            let width = max(0, geometry.size.width - spacing) * leading / (leading + trailing)
+            HStack(spacing: spacing) {
+                first().frame(width: width)
+                second().frame(maxWidth: .infinity)
+            }
+        }
     }
 }

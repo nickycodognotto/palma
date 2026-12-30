@@ -1,6 +1,26 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
+/// What the app and its tests use.
+let modules: [Target.Dependency] = [
+    .product(name: "AgentLink", package: "AgentLink"),
+    .product(name: "Clipboard", package: "Clipboard"),
+    .product(name: "Clock", package: "Clock"),
+    .product(name: "DevKit", package: "DevKit"),
+    .product(name: "Geometry", package: "Geometry"),
+    .product(name: "LocalLink", package: "LocalLink"),
+    .product(name: "LockScreen", package: "LockScreen"),
+    .product(name: "NotchState", package: "NotchState"),
+    .product(name: "NotchUI", package: "NotchUI"),
+    .product(name: "Notes", package: "Notes"),
+    .product(name: "Notices", package: "Notices"),
+    .product(name: "NowPlaying", package: "NowPlaying"),
+    .product(name: "Power", package: "Power"),
+    .product(name: "Preferences", package: "Preferences"),
+    .product(name: "Shelf", package: "Shelf"),
+    .product(name: "SystemStats", package: "SystemStats"),
+]
+
 let package = Package(
     name: "Palma",
     platforms: [.macOS("14.4")],
@@ -24,24 +44,12 @@ let package = Package(
         .package(path: "Packages/SystemStats"),
     ],
     targets: [
-        .executableTarget(name: "Palma", dependencies: [
-            .product(name: "AgentLink", package: "AgentLink"),
-            .product(name: "Clipboard", package: "Clipboard"),
-            .product(name: "Clock", package: "Clock"),
-            .product(name: "DevKit", package: "DevKit"),
-            .product(name: "Geometry", package: "Geometry"),
-            .product(name: "LocalLink", package: "LocalLink"),
-            .product(name: "LockScreen", package: "LockScreen"),
-            .product(name: "NotchState", package: "NotchState"),
-            .product(name: "NotchUI", package: "NotchUI"),
-            .product(name: "Notes", package: "Notes"),
-            .product(name: "Notices", package: "Notices"),
-            .product(name: "NowPlaying", package: "NowPlaying"),
-            .product(name: "Power", package: "Power"),
-            .product(name: "Preferences", package: "Preferences"),
-            .product(name: "Shelf", package: "Shelf"),
-            .product(name: "SystemStats", package: "SystemStats"),
-        ]),
+        .executableTarget(name: "Palma", dependencies: modules),
     ],
     swiftLanguageModes: [.v5]
 )
+
+// One test target at a time, chosen by scripts/test-app.sh.
+if let name = Context.environment["PALMA_TEST"] {
+    package.targets.append(.testTarget(name: "App\(name)Tests", dependencies: ["Palma"] + modules, path: "Tests/App/\(name)"))
+}

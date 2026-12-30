@@ -1,5 +1,6 @@
 import Geometry
 import NotchState
+import Notices
 
 /// Size and corners of the notch in each mode.
 @MainActor
@@ -7,7 +8,8 @@ enum NotchLayout {
     static let headerSpacing = 8.0
     static let padding = 14.0
 
-    static func frame(for mode: NotchMode, on screen: ScreenInfo, tab: NotchTab) -> NotchFrame {
+    static func frame(for mode: NotchMode, on screen: ScreenInfo, tab: NotchTab,
+                      notice: Notice?) -> NotchFrame {
         let closed = NotchGeometry.closed(on: screen)
         switch mode {
         case .rest:
@@ -19,7 +21,7 @@ enum NotchLayout {
         case .volume:
             return centered(on: screen, width: closed.width + 176, height: closed.height)
         case .notice:
-            return centered(on: screen, width: max(360, closed.width + 120), height: closed.height + 44)
+            return centered(on: screen, width: max(360, closed.width + 120), height: closed.height + NoticeLayout.height(of: notice))
         case .drop:
             return centered(on: screen, width: max(270, closed.width + 60), height: closed.height + 50)
         case .open:

@@ -29,6 +29,11 @@ private func n(_ id: String, source: String = "claude", waits: Bool = false, gro
 @Test func mutedSourceNeverShows() {
     var q = NoticeQueue(); q.muted = ["codex"]; q.push(n("a", source: "codex"), at: 0); #expect(q.current == nil)
 }
+@Test func dismissByIdAlsoLeavesTheLine() {
+    var q = NoticeQueue(); q.push(n("a"), at: 0); q.push(n("b"), at: 0); q.push(n("c"), at: 0)
+    q.dismiss(id: "b", at: 1); #expect(q.current?.id == "a"); #expect(!q.contains(id: "b")); #expect(q.nextDeadline != nil)
+    q.dismiss(id: "a", at: 1); #expect(q.current?.id == "c")
+}
 @Test func pausedHoldsNewOnes() {
     var q = NoticeQueue(); q.setPaused(true, at: 0); q.push(n("a"), at: 1); #expect(q.current == nil)
     q.setPaused(false, at: 100); #expect(q.current?.id == "a"); q.tick(at: 105); #expect(q.current != nil)

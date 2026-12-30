@@ -6,6 +6,8 @@ struct BatteryStatus: Equatable {
     var percent: Int
     var isCharging: Bool
     var isLowPowerMode: Bool
+    var isPlugged = false
+    var minutesToFull: Int? = nil
 }
 
 /// Reads the battery when macOS says it changed. No polling.
@@ -45,9 +47,14 @@ final class BatteryMonitor {
                   description[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
                   let capacity = description[kIOPSCurrentCapacityKey] as? Int,
                   let maximum = description[kIOPSMaxCapacityKey] as? Int, maximum > 0 else { continue }
+            let isPlugged = description[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue
+            // macOS says -1 while it has no estimate.
+            let minutes = description[kIOPSTimeToFullChargeKey] as? Int
             return BatteryStatus(percent: capacity * 100 / maximum,
                                  isCharging: description[kIOPSIsChargingKey] as? Bool ?? false,
-                                 isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled)
+                                 isLowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                                 isPlugged: isPlugged,
+                                 minutesToFull: minutes.flatMap { isPlugged && $0 > 0 ? $0 : nil })
         }
         return nil
     }

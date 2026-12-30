@@ -1,10 +1,10 @@
 import AppKit
 import SwiftUI
-import Preferences
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let state = AppState(preferences: Preferences(store: .standard))
+    private let features = Features(context: FeatureContext(folder: FeatureContext.defaultFolder, store: .standard))
+    private lazy var state = AppState(preferences: features.context.preferences)
     private var notch: NotchController?
     private var battery: BatteryMonitor?
     private var lockScreen: LockController?
@@ -12,10 +12,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        battery = BatteryMonitor { [state] status in state.battery = status }
-        notch = NotchController(state: state) { [weak self] in self?.showSettings() }
-        lockScreen = LockController(store: .standard, music: NoMusic())
+        notch = NotchController(state: state, features: features) { [weak self] in self?.showSettings() }
+        battery = BatteryMonitor { [state, features] status in
+            state.battery = status
+            features.power.changed(to: status)
+        }
+        lockScreen = LockController(store: .standard, music: features.music)
         addStatusItem()
+        // Last, so everything a model reports already has somewhere to go.
+        features.start()
     }
 
     private func addStatusItem() {
@@ -35,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showSettings() {
         if settingsWindow == nil {
-            let view = SettingsView(state: state, lockStore: .standard) { [weak self] in self?.notch?.preferencesChanged() }
+            let view = SettingsView(state: state, features: features, lockStore: .standard) { [weak self] in self?.notch?.preferencesChanged() }
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.title = "Ajustes do Palma"
             window.styleMask = [.titled, .closable]

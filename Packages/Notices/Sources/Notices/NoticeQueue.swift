@@ -17,6 +17,24 @@ public struct NoticeQueue: Sendable {
 
     public init() {}
 
+    /// When the current notice leaves by itself. Nil when nothing is due.
+    public var nextDeadline: Double? {
+        guard let current, !current.waitsForAnswer, !isHovering else { return nil }
+        return deadline
+    }
+
+    /// True while the notice is shown or waiting in line.
+    public func contains(id: String) -> Bool {
+        current?.id == id || waiting.contains { $0.id == id }
+    }
+
+    /// Takes a notice off the screen or out of the line.
+    public mutating func dismiss(id: String, at time: Double) {
+        tick(at: time)
+        waiting.removeAll { $0.id == id }
+        if current?.id == id { dismiss(at: time) }
+    }
+
     public mutating func push(_ notice: Notice, at time: Double) {
         tick(at: time)
         guard !muted.contains(notice.source) else { return }

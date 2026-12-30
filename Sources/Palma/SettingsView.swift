@@ -4,6 +4,7 @@ import Preferences
 /// Order and visibility of the tabs, the switches, and the lock screen.
 struct SettingsView: View {
     @ObservedObject var state: AppState
+    let features: Features
     let lockStore: UserDefaults
     let onChange: () -> Void
 
@@ -35,10 +36,20 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             notch.tabItem { Text("Notch") }
+            connections.tabItem { Text("Conexões") }
             LockSettingsView(store: lockStore).tabItem { Text("Tela de bloqueio") }
         }
         .padding(.top, 10)
         .frame(width: 720, height: 660)
+    }
+
+    private var connections: some View {
+        Form {
+            AgentsSettings(model: features.agents)
+            NotesSettings(model: features.notes)
+            DevSettings(model: features.dev)
+        }
+        .formStyle(.grouped)
     }
 
     private var notch: some View {

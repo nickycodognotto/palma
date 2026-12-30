@@ -6,16 +6,20 @@ import NotchUI
 struct OpenPanel: View {
     let screen: ScreenInfo
     @ObservedObject var state: AppState
+    let features: Features
     let actions: NotchActions
     @Namespace private var pill
 
     var body: some View {
         VStack(spacing: NotchLayout.headerSpacing) {
             header.frame(height: NotchGeometry.closed(on: screen).height)
-            state.selectedTab.content
+            // Captured, so a tab that is leaving still answers for itself.
+            let tab = state.selectedTab
+            tab.content(features)
+                .environment(\.setNotchTyping) { actions.typing(tab, $0) }
                 .frame(maxWidth: .infinity)
-                .frame(height: state.selectedTab.contentHeight)
-                .id(state.selectedTab)
+                .frame(height: tab.contentHeight)
+                .id(tab)
                 .transition(.opacity)
         }
         .padding(.horizontal, NotchLayout.padding)
