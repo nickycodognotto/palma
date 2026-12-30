@@ -41,14 +41,18 @@ struct ClockCard: View {
 
     private var overview: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 5) {
+            HStack(spacing: 8) {
                 Text("Timer")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.secondary)
                     .accessibilityHidden(true)
                 digits
-                    .padding(.leading, 3)
                 Spacer(minLength: 0)
+            }
+            .frame(height: 26)
+            Spacer(minLength: 0)
+            // A line of their own: next to the hours, the buttons would not fit.
+            HStack(spacing: 5) {
                 if let countdown = model.countdown {
                     if countdown.isPaused {
                         Chip("Continuar", label: "Continuar o timer") { model.resumeTimer() }
@@ -56,19 +60,14 @@ struct ClockCard: View {
                         Chip("Pausar", label: "Pausar o timer") { model.pauseTimer() }
                     }
                     Chip("Parar", label: "Parar o timer") { model.stopTimer() }
-                }
-            }
-            .frame(height: 26)
-            Spacer(minLength: 0)
-            if model.countdown == nil {
-                HStack(spacing: 5) {
+                } else {
                     Chip("5 min", label: "Começar timer de 5 minutos") { model.startTimer(seconds: 300) }
                     Chip("25 min", label: "Começar timer de 25 minutos") { model.startTimer(seconds: 1500) }
                     Chip("1 h", label: "Começar timer de 1 hora") { model.startTimer(seconds: 3600) }
                     Chip("Outro", label: "Escolher outro tempo") { editing = .timer }
                 }
-                Spacer(minLength: 0)
             }
+            Spacer(minLength: 0)
             alarmRow
         }
     }
