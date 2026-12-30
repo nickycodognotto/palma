@@ -107,8 +107,10 @@ final class ClockModel: ObservableObject {
                             detail: "Hora de uma pausa", actions: ["+5 min", "Parar"])
         // "Parar" only dismisses: this timer is over, and a newer one must go on.
         context.notices.post(notice) { [weak self] index in
+            self?.context.silenceClock()
             if index == 0 { self?.startTimer(seconds: 300) }
         }
+        ring()
     }
 
     private func checkAlarm() {
@@ -125,7 +127,14 @@ final class ClockModel: ObservableObject {
         let notice = Notice(id: "timer.alarm", source: "timer", title: "Alarme",
                             detail: String(format: "%02d:%02d", alarm.hour, alarm.minute),
                             actions: ["Ok"])
-        context.notices.post(notice)
+        context.notices.post(notice) { [weak self] _ in self?.context.silenceClock() }
+        ring()
+    }
+
+    /// With its notice silenced, there is no sound either.
+    private func ring() {
+        guard context.preferences.isOn(.clockSound), context.preferences.isOn(.noticeTimer) else { return }
+        context.ringClock()
     }
 
     /// A new time, or the switch: it counts from the next occurrence on.
