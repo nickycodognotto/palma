@@ -51,11 +51,12 @@ final class NotesModel: ObservableObject {
         guard url?.standardizedFileURL.path != vault?.standardizedFileURL.path else { return }
         vault = url
         context.store.set(url?.path, forKey: Key.vault)
-        message = nil
         setDestinations([])
     }
 
     func setDestinations(_ paths: [String]) {
+        // The last failure may be about the destinations that are being replaced.
+        message = nil
         destinations = Self.accepted(paths)
         context.store.set(destinations, forKey: Key.destinations)
         if let destination, destinations.contains(destination) { return }
