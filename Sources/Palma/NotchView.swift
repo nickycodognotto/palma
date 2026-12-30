@@ -34,40 +34,50 @@ struct NotchView: View {
     var body: some View {
         let frame = NotchLayout.frame(for: mode, on: screen, tab: state.selectedTab)
         let radii = NotchLayout.radii(for: mode)
-        ZStack(alignment: .top) {
-            NotchShape(topRadius: radii.top, bottomRadius: radii.bottom)
-                .fill(.black)
-            content
-                .frame(width: frame.width, height: frame.height, alignment: .top)
-                .clipped()
-        }
-        .frame(width: frame.width, height: frame.height)
-        .foregroundStyle(.white)
-        .environment(\.colorScheme, .dark)
+        let shape = NotchShape(topRadius: radii.top, bottomRadius: radii.bottom)
+        shape
+            .fill(.black)
+            .overlay(alignment: .top) { content }
+            // The moving shape uncovers the content. Nothing is ever drawn outside the black body.
+            .mask { shape }
+            .frame(width: frame.width, height: frame.height)
+            .foregroundStyle(.white)
+            .environment(\.colorScheme, .dark)
     }
 
+    /// Each content keeps the final size of its own mode, so it stays still while the shape moves.
     @ViewBuilder private var content: some View {
         switch mode {
         case .open:
-            OpenPanel(screen: screen, state: state, actions: actions)
-                .transition(.opacity)
+            sized(.open) { OpenPanel(screen: screen, state: state, actions: actions) }
+                .transition(.notchContent(delay: 0.05))
         case .capsLock:
-            closedButton(label: "Caps Lock ligado. Abrir o notch") {
-                HStack {
-                    Image(systemName: "capslock.fill")
-                    Spacer()
-                    Text("Caps Lock")
+            sized(.capsLock) {
+                closedButton(label: "Caps Lock ligado. Abrir o notch") {
+                    HStack {
+                        Image(systemName: "capslock.fill")
+                        Spacer()
+                        Text("Caps Lock")
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Palette.ok)
+                    .padding(.horizontal, 13)
                 }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Palette.ok)
-                .padding(.horizontal, 13)
             }
+            // The black body grows first, then the words appear on it.
+            .transition(.notchContent(delay: 0.20))
         case .rest, .activity:
             // The sides of the activity get their content with each feature.
-            closedButton(label: "Abrir o notch") { EmptyView() }
+            sized(mode) { closedButton(label: "Abrir o notch") { EmptyView() } }
+                .transition(.notchContent(delay: 0.05))
         case .volume, .notice, .drop:
             EmptyView()
         }
+    }
+
+    private func sized(_ mode: NotchMode, @ViewBuilder content: () -> some View) -> some View {
+        let frame = NotchLayout.frame(for: mode, on: screen, tab: state.selectedTab)
+        return content().frame(width: frame.width, height: frame.height, alignment: .top)
     }
 
     private func closedButton(label: String, @ViewBuilder content: () -> some View) -> some View {
@@ -80,7 +90,14 @@ struct NotchView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .transition(.opacity)
+    }
+}
+
+extension AnyTransition {
+    /// How content enters and leaves the notch: it waits for the body to grow, and is gone before the body shrinks.
+    static func notchContent(delay: Double) -> AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.22).delay(delay)),
+                    removal: .opacity.animation(.easeOut(duration: 0.08)))
     }
 }
 

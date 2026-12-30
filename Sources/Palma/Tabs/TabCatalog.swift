@@ -23,10 +23,11 @@ extension NotchTab {
         }
     }
 
+    /// Views show `TabIcon`, which draws the robot of the agents.
     var symbol: String {
         switch self {
         case .home: "house"
-        case .agents: "sparkles"
+        case .agents: "cpu"
         case .tray: "tray"
         case .notes: "note.text"
         case .coffee: "cup.and.saucer"

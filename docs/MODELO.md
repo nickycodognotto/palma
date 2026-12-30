@@ -19,6 +19,8 @@ Itens marcados com **(proposta)** ainda não foram confirmados pelo Nícolas.
 
 - Abre ao passar o mouse (espera de 0,14 s). Fecha 0,7 s depois que o mouse sai. Não fecha enquanto há texto digitado.
 - Reabre na última aba escolhida. Avisos e arquivos arrastados nunca mudam a aba salva.
+- O conteúdo nunca aparece fora do corpo preto: é recortado pelo formato do notch durante toda animação. Ao crescer, o preto vem antes e o conteúdo depois; ao encolher, o conteúdo some primeiro e nunca há bounce, nem ao voltar do painel aberto para o Caps Lock ou outro aviso. Conteúdo novo do notch usa `sized` e a transição `notchContent`, em `NotchView.swift`.
+- O símbolo de Agentes é o robozinho do protótipo (`TabIcon`).
 - Horário: só com o notch aberto, no topo do painel.
 - Caps Lock: enquanto estiver ligado, o notch fechado mostra "Caps Lock" no lugar da música e do resto. Outros avisos passam por cima e ele volta. Com o painel aberto, vira um ícone no topo.
 - Bateria: símbolo que enche conforme a porcentagem, no topo do painel; verde carregando, amarelo no modo Pouca Energia, vermelho até 20%.

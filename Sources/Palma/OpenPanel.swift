@@ -66,7 +66,7 @@ struct OpenPanel: View {
                 actions.select(tab)
             }
         } label: {
-            Image(systemName: tab.symbol)
+            TabIcon(tab: tab)
                 .font(.system(size: 13, weight: .medium))
                 .frame(width: 26, height: 26)
                 .background {

@@ -54,7 +54,7 @@ struct SettingsView: View {
     private func tabRow(_ tab: NotchTab, isFirst: Bool, isLast: Bool) -> some View {
         let isVisible = state.tabs.contains(tab)
         return HStack {
-            Label(tab.title, systemImage: tab.symbol)
+            Label { Text(tab.title) } icon: { TabIcon(tab: tab) }
             Spacer()
             moveButton("chevron.up", label: "Subir \(tab.title)", tab: tab, by: -1).disabled(isFirst)
             moveButton("chevron.down", label: "Descer \(tab.title)", tab: tab, by: 1).disabled(isLast)

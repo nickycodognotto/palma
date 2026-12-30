@@ -49,13 +49,19 @@ final class NotchModel: ObservableObject {
         }
     }
 
+    private func width(of mode: NotchMode) -> Double {
+        // Every tab is as wide as the others.
+        NotchLayout.frame(for: mode, on: screen, tab: .home).width
+    }
+
     private func apply() {
         let new = machine.mode
         guard new != mode else { return }
         let spring = switch new {
         case .open: Motion.open
         case .rest, .activity, .volume: Motion.close
-        case .capsLock, .notice, .drop: Motion.notice
+        // Only a notch that grows bounces. Shrinking past the final size would cut the content.
+        case .capsLock, .notice, .drop: width(of: new) >= width(of: mode) ? Motion.notice : Motion.close
         }
         withAnimation(spring.animation(reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)) {
             mode = new
