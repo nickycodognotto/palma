@@ -20,10 +20,7 @@ struct NoticeView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .foregroundStyle(.white)
                 .overlay { NoticeOutline(color: source.color, key: key) }
-                .onChange(of: key, initial: true) {
-                    let words: String = "\(notice.title). \(notice.detail)"
-                    AccessibilityNotification.Announcement(words).post()
-                }
+                .onAppear { NoticeAnnouncer.follow(center) }
         }
     }
 
