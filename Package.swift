@@ -2,7 +2,7 @@
 import PackageDescription
 
 /// What the app and its tests use.
-let modules: [Target.Dependency] = [
+var modules: [Target.Dependency] = [
     .product(name: "AgentLink", package: "AgentLink"),
     .product(name: "Clipboard", package: "Clipboard"),
     .product(name: "Clock", package: "Clock"),
@@ -48,6 +48,14 @@ let package = Package(
     ],
     swiftLanguageModes: [.v5]
 )
+
+// SwiftPM names the root package after its folder. If a module has that same name, build its sources here.
+for name in ["Notes", "Notices"] where Context.packageDirectory.lowercased().hasSuffix("/" + name.lowercased()) {
+    package.dependencies.removeAll { if case .fileSystem(_, let path) = $0.kind { path.hasSuffix("Packages/" + name) } else { false } }
+    modules = modules.map { if case .productItem(name, _, _, _) = $0 { .target(name: name) } else { $0 } }
+    package.targets[0].dependencies = modules
+    package.targets.append(.target(name: name, path: "Packages/\(name)/Sources/\(name)"))
+}
 
 // One test target at a time, chosen by scripts/test-app.sh.
 if let name = Context.environment["PALMA_TEST"] {
