@@ -37,7 +37,7 @@ public enum ClockColor: Codable, Equatable, Sendable {
 /// What the person chose for the lock screen. Starts off, with every part on.
 public struct LockSettings: Codable, Equatable, Sendable {
     private static let key = "lockScreen"
-    private static let sizeLimits = 0.7...1.3
+    public static let sizeLimits = 0.7...1.3
 
     public var isOn = false
     public var showsClock = true

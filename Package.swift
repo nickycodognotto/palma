@@ -7,6 +7,7 @@ let package = Package(
     products: [.executable(name: "Palma", targets: ["Palma"])],
     dependencies: [
         .package(path: "Packages/Geometry"),
+        .package(path: "Packages/LockScreen"),
         .package(path: "Packages/NotchState"),
         .package(path: "Packages/NotchUI"),
         .package(path: "Packages/Preferences"),
@@ -14,6 +15,7 @@ let package = Package(
     targets: [
         .executableTarget(name: "Palma", dependencies: [
             .product(name: "Geometry", package: "Geometry"),
+            .product(name: "LockScreen", package: "LockScreen"),
             .product(name: "NotchState", package: "NotchState"),
             .product(name: "NotchUI", package: "NotchUI"),
             .product(name: "Preferences", package: "Preferences"),

@@ -25,16 +25,21 @@ enum Renderer {
         let state = AppState(preferences: Preferences(store: store))
         state.battery = BatteryStatus(percent: 84, isCharging: false, isLowPowerMode: false)
 
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let pictures: [(String, NotchMode)] = [("rest", .rest), ("activity", .activity), ("open", .open)]
         for (name, mode) in pictures {
-            let renderer = ImageRenderer(content: NotchView(mode: mode, screen: screen, state: state))
-            renderer.scale = 1
-            guard let image = renderer.cgImage,
-                  let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
-                throw Failure(errorDescription: "a imagem \(name) saiu vazia")
-            }
-            try png.write(to: folder.appendingPathComponent("\(name).png"))
+            try write(NotchView(mode: mode, screen: screen, state: state), named: name, into: folder)
         }
+    }
+
+    /// One PNG, a pixel for each point, with transparency.
+    static func write(_ view: some View, named name: String, into folder: URL) throws {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        guard let image = renderer.cgImage,
+              let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
+            throw Failure(errorDescription: "a imagem \(name) saiu vazia")
+        }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try png.write(to: folder.appendingPathComponent("\(name).png"))
     }
 }

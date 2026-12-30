@@ -1,9 +1,10 @@
 import SwiftUI
 import Preferences
 
-/// Order and visibility of the tabs, and the switches.
+/// Order and visibility of the tabs, the switches, and the lock screen.
 struct SettingsView: View {
     @ObservedObject var state: AppState
+    let lockStore: UserDefaults
     let onChange: () -> Void
 
     private static let general: [(Feature, String)] = [
@@ -32,6 +33,15 @@ struct SettingsView: View {
     ]
 
     var body: some View {
+        TabView {
+            notch.tabItem { Text("Notch") }
+            LockSettingsView(store: lockStore).tabItem { Text("Tela de bloqueio") }
+        }
+        .padding(.top, 10)
+        .frame(width: 720, height: 660)
+    }
+
+    private var notch: some View {
         HStack(alignment: .top, spacing: 0) {
             Form {
                 Section("Abas") {
@@ -48,7 +58,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 720, height: 620)
     }
 
     private func tabRow(_ tab: NotchTab, isFirst: Bool, isLast: Bool) -> some View {

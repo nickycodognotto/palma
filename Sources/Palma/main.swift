@@ -3,13 +3,14 @@ import AppKit
 // Top-level code runs on the main thread, but Swift 5 mode does not say so.
 MainActor.assumeIsolated {
     let arguments = CommandLine.arguments
-    if let flag = arguments.firstIndex(of: "--render") {
+    let renderers = ["--render": Renderer.render, "--render-lock": LockRenderer.render]
+    if let flag = arguments.firstIndex(where: { renderers[$0] != nil }), let render = renderers[arguments[flag]] {
         guard arguments.indices.contains(flag + 1) else {
-            FileHandle.standardError.write(Data("uso: Palma --render <pasta>\n".utf8))
+            FileHandle.standardError.write(Data("uso: Palma \(arguments[flag]) <pasta>\n".utf8))
             exit(64)
         }
         do {
-            try Renderer.render(into: URL(fileURLWithPath: arguments[flag + 1], isDirectory: true))
+            try render(URL(fileURLWithPath: arguments[flag + 1], isDirectory: true))
             exit(0)
         } catch {
             FileHandle.standardError.write(Data("Não foi possível desenhar: \(error.localizedDescription)\n".utf8))
