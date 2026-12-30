@@ -32,17 +32,6 @@ protocol LockMusic: AnyObject {
     func previous()
 }
 
-/// Used until the app has a player.
-@MainActor
-final class NoMusic: LockMusic {
-    let track: LockTrack? = nil
-    var onChange: () -> Void = {}
-
-    func playPause() {}
-    func next() {}
-    func previous() {}
-}
-
 private extension CGImage {
     /// The colors of a tiny copy of the image. Empty if it cannot be drawn.
     func samples() -> [RGB] {

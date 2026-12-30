@@ -1,18 +1,81 @@
-import Foundation
+import AppKit
+import ImageIO
+import NowPlaying
 
-/// Placeholder until the feature is built: there is never music.
+/// What can be asked of the player. The numbers are the ones of MediaRemote.
+enum MusicCommand: Int, Sendable { case toggle = 2, next = 4, previous = 5 }
+
+/// The music of any player, as reported by `mediaremote-adapter`.
 @MainActor
 final class MusicModel: ObservableObject, LockMusic {
-    private let context: FeatureContext
-    let track: LockTrack? = nil
+    /// The last track, even paused or with the player closed.
+    @Published private(set) var playing: Track?
+    /// The same track with its cover decoded.
+    private(set) var track: LockTrack?
     var onChange: () -> Void = {}
+    /// The tests replace it.
+    var send: (MusicCommand) -> Void = { _ in }
 
-    init(context: FeatureContext) {
-        self.context = context
+    private var reader = TrackReader()
+    private var stream: MusicStream?
+    private var quitObserver: NSObjectProtocol?
+    private var artwork: Data?
+    private var cover: CGImage?
+
+    /// Nothing is saved, so the context is not kept.
+    init(context: FeatureContext) {}
+
+    func start() {
+        guard stream == nil, let adapter = MusicAdapter.find() else { return }
+        send = { command in
+            try? adapter.process(["send", String(command.rawValue)]).run()
+        }
+        let stream = MusicStream(adapter: adapter) { [weak self] track in
+            MainActor.assumeIsolated { self?.show(track) }
+        }
+        self.stream = stream
+        quitObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
+        ) { _ in stream.stop() }
+        stream.start()
     }
 
-    func start() {}
-    func playPause() {}
-    func next() {}
-    func previous() {}
+    /// Applies one line of the stream.
+    func read(line: String) {
+        reader.read(line: line)
+        if let track = reader.track { show(track) }
+    }
+
+    func playPause() { send(.toggle) }
+    func next() { send(.next) }
+    func previous() { send(.previous) }
+
+    private func show(_ new: Track) {
+        guard new != playing else { return }
+        if new.artwork != artwork {
+            artwork = new.artwork
+            cover = new.artwork.flatMap(Self.image)
+            track = nil
+        }
+        // Built again only when what it shows changes: its colors come from the cover.
+        if let current = track, current.title == new.title, current.artist == new.artist {
+            track?.isPlaying = new.isPlaying
+        } else {
+            track = LockTrack(title: new.title, artist: new.artist, cover: cover, isPlaying: new.isPlaying)
+        }
+        playing = new
+        onChange()
+    }
+
+    /// Decoded now, and no larger than the lock screen needs.
+    private static func image(_ data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1024,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
 }
