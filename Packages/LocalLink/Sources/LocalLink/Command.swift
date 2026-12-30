@@ -11,6 +11,8 @@ public enum Command: Equatable, Codable, Sendable {
     case commandFinished(text: String, seconds: Double, status: Int)
     /// What is left of the plan. Has no form on the command line: `palma statusline` sends it.
     case quota(payload: Data)
+    /// An agent says it is `working` or `waiting`. When it finishes, it sends `notify`.
+    case agent(source: String, state: String, project: String, message: String)
 
     /// Reads the command line arguments that follow the program name.
     public static func parse(_ arguments: [String]) throws -> Command {
@@ -19,12 +21,21 @@ public enum Command: Equatable, Codable, Sendable {
         case "notify":
             guard let title = rest.popFirst() else { throw ParseError.invalidArguments }
             var detail = "", source = "palma"
+            var state: String?
             while let option = rest.popFirst() {
                 guard let value = rest.popFirst() else { throw ParseError.invalidArguments }
                 switch option {
                 case "--detail": detail = value
                 case "--source": source = value
+                case "--state": state = value
                 default: throw ParseError.invalidArguments
+                }
+            }
+            if let state {
+                guard source == "octtum", ["working", "waiting", "finished"].contains(state)
+                else { throw ParseError.invalidArguments }
+                if state != "finished" {
+                    return .agent(source: source, state: state, project: detail, message: title)
                 }
             }
             return .notify(title: title, detail: detail, source: source)

@@ -4,7 +4,8 @@ import SwiftUI
 struct AgentsSettings: View {
     @ObservedObject var model: AgentsModel
     @State private var failed = false
-    @State private var copied = false
+    /// The text put in the clipboard, among the ones offered here.
+    @State private var copied: String?
 
     /// A JSON list of strings is also a TOML one.
     private var codexLine: String {
@@ -12,6 +13,16 @@ struct AgentsSettings: View {
         encoder.outputFormatting = .withoutEscapingSlashes
         let path = (try? encoder.encode(AgentsModel.helperPath)).map { String(decoding: $0, as: UTF8.self) } ?? "\"\""
         return "notify = [\(path), \"hook\", \"codex\"]"
+    }
+
+    private var octtumCommands: [(state: String, command: String)] {
+        let notify = "\(AgentsModel.quotedHelper) notify"
+        let options = "--source octtum --detail palma"
+        return [
+            ("trabalhando", "\(notify) \"Aba Som\" \(options) --state working"),
+            ("esperando", "\(notify) \"Aprovar o plano?\" \(options) --state waiting"),
+            ("terminou", "\(notify) \"3 de 3 tarefas aprovadas\" \(options)"),
+        ]
     }
 
     var body: some View {
@@ -38,7 +49,22 @@ struct AgentsSettings: View {
                 Text(codexLine)
                     .font(.system(.body, design: .monospaced))
                     .textSelection(.enabled)
-                Button(copied ? "Copiado" : "Copiar linha", action: copy)
+                Button(copied == codexLine ? "Copiado" : "Copiar linha") { copy(codexLine) }
+            } else {
+                needsApp
+            }
+        }
+        Section("Octtum") {
+            if AgentsModel.isInsideApp {
+                Text("O Octtum avisa o Palma com estes comandos. Troque o texto e o nome do projeto:")
+                ForEach(octtumCommands, id: \.state) { item in
+                    Text(item.command)
+                        .font(.system(.body, design: .monospaced))
+                        .textSelection(.enabled)
+                    Button(copied == item.command ? "Copiado" : "Copiar “\(item.state)”") { copy(item.command) }
+                        .accessibilityLabel(copied == item.command
+                                            ? "Copiado" : "Copiar o comando de \(item.state)")
+                }
             } else {
                 needsApp
             }
@@ -62,9 +88,9 @@ struct AgentsSettings: View {
         }
     }
 
-    private func copy() {
+    private func copy(_ text: String) {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(codexLine, forType: .string)
-        copied = true
+        NSPasteboard.general.setString(text, forType: .string)
+        copied = text
     }
 }

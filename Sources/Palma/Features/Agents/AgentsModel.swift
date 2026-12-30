@@ -107,16 +107,30 @@ final class AgentsModel: ObservableObject {
             showNotice(for: event)
         case let .notify(title, detail, source):
             if source == AgentSource.octtum.rawValue {
-                update(AgentEvent(source: .octtum, session: source, project: detail,
-                                  state: .finished, message: title))
+                let event = octtumEvent(.finished, project: detail, message: title)
+                update(event)
+                context.notices.dismiss(id: waitingNoticeID(for: event))
             }
             context.notices.post(Notice(id: UUID().uuidString, source: source, title: title, detail: detail))
+        case let .agent(source, state, project, message):
+            // Only Octtum says its state this way, and finishing arrives as `notify`.
+            guard source == AgentSource.octtum.rawValue, let state = AgentState(rawValue: state),
+                  state == .working || state == .waiting else { return }
+            let event = octtumEvent(state, project: project, message: message)
+            update(event)
+            showNotice(for: event)
         case .commandFinished, .quota:
             onCommand(command)
         case .permission:
             // Arrives through `onRequest`, with someone waiting for the answer.
             break
         }
+    }
+
+    /// Each project of Octtum is a session, so finishing ends the right work.
+    private func octtumEvent(_ state: AgentState, project: String, message: String) -> AgentEvent {
+        AgentEvent(source: .octtum, session: project.isEmpty ? AgentSource.octtum.rawValue : project,
+                   project: project, state: state, message: message)
     }
 
     /// Changes the sessions without a notice.
@@ -127,9 +141,12 @@ final class AgentsModel: ObservableObject {
         if isWorking != wasWorking { onWorkingChange(isWorking) }
     }
 
+    private func waitingNoticeID(for event: AgentEvent) -> String {
+        "agent-waiting-\(event.source.rawValue)-\(event.session)"
+    }
+
     private func showNotice(for event: AgentEvent) {
-        let key = "\(event.source.rawValue)-\(event.session)"
-        let waiting = "agent-waiting-\(key)"
+        let waiting = waitingNoticeID(for: event)
         // Whatever happened, what the session asked before is over.
         context.notices.dismiss(id: waiting)
 
@@ -139,11 +156,11 @@ final class AgentsModel: ObservableObject {
         case .working, .ended:
             break
         case .waiting:
-            let detail = event.message.isEmpty ? event.project : "\(event.project): \(event.message)"
+            let detail = [event.project, event.message].filter { !$0.isEmpty }.joined(separator: ": ")
             context.notices.post(Notice(id: waiting, source: source, title: "\(name) precisa de você",
                                         detail: detail, actions: ["Ok"], waitsForAnswer: true))
         case .finished:
-            let finished = "agent-finished-\(key)"
+            let finished = "agent-finished-\(source)-\(event.session)"
             context.notices.dismiss(id: finished)
             let notice = Notice(id: finished, source: source, title: "\(name) terminou",
                                 detail: event.project, actions: ["Abrir"])

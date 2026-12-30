@@ -5,6 +5,7 @@ import LocalLink
 enum CommandLineClient {
     private static let usage = """
         uso: palma notify <título> [--detail <texto>] [--source <origem>]
+                          [--state working|waiting|finished]  (só com --source octtum)
              palma hook claude|codex [<json>]
              palma permission claude
              palma command-finished --seconds <n> --status <n>
