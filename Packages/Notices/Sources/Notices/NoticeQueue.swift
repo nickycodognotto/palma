@@ -6,7 +6,7 @@ public struct NoticeQueue: Sendable {
     private static let lingerAfterHover = 1.8
 
     public private(set) var current: Notice?
-    /// Sources whose new notices are dropped.
+    /// Sources whose notices are dropped, both new ones and those still in line.
     public var muted: Set<String> = []
 
     private var waiting: [Notice] = []
@@ -57,6 +57,7 @@ public struct NoticeQueue: Sendable {
     }
 
     private mutating func showNext(at time: Double) {
+        waiting.removeAll { muted.contains($0.source) }
         guard current == nil, !isPaused, !waiting.isEmpty else { return }
         current = waiting.removeFirst()
         deadline = time + Self.lifetime
