@@ -126,6 +126,8 @@ final class NotchController {
         updateEscape()
         updatePaused()
         updateHovering()
+        // A screen unplugged with its notch open never reports that it closed.
+        restoreTabIfClosed()
     }
 
     private func makeScreen(id: CGDirectDisplayID, info: ScreenInfo, frame: CGRect, panelFrame: CGRect) -> Screen {
