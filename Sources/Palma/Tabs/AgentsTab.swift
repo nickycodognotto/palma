@@ -7,10 +7,12 @@ struct AgentsTab: TabContent {
     private static let fitting = 3
 
     @ObservedObject private var model: AgentsModel
+    @ObservedObject private var permissions: PermissionsModel
     private let quota: QuotaModel
 
     init(features: Features) {
         model = features.agents
+        permissions = features.permissions
         quota = features.quota
     }
 
@@ -30,6 +32,19 @@ struct AgentsTab: TabContent {
                                          : "Conecte o Claude Code em Ajustes, Conexões.")
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.secondary)
+        } else if !permissions.requests.isEmpty {
+            // A question is shown whole, so the card scrolls when it does not fit.
+            ViewThatFits(in: .vertical) {
+                rows
+                ScrollView {
+                    Text("Role para ver tudo")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Palette.dim)
+                        .padding(.top, 8)
+                    rows
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
         } else if model.sessions.count > Self.fitting {
             ScrollView { rows }
         } else {
@@ -40,8 +55,15 @@ struct AgentsTab: TabContent {
     private var rows: some View {
         VStack(spacing: 9) {
             ForEach(model.sessions, id: \.key) { session in
-                // A question gets a second line while there is room for it.
-                AgentRow(session: session, lines: session.state == .waiting && model.sessions.count < Self.fitting ? 2 : 1)
+                let asked = session.source == .claude
+                    ? permissions.requests.filter { $0.request.session == session.session } : []
+                if asked.isEmpty {
+                    // A question gets a second line while there is room for it.
+                    AgentRow(session: session,
+                             lines: session.state == .waiting && model.sessions.count < Self.fitting ? 2 : 1)
+                } else {
+                    AskingRow(session: session, requests: asked) { permissions.answer($0, allow: $1) }
+                }
             }
         }
         .padding(.horizontal, 14)
@@ -107,6 +129,78 @@ private struct AgentRow: View {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(source.color)
         }
+    }
+}
+
+/// A session with questions: each one whole, with its own buttons.
+private struct AskingRow: View {
+    let session: AgentEvent
+    let requests: [PermissionsModel.Pending]
+    let answer: (String, Bool) -> Void
+
+    private var source: NoticeSource { NoticeSource(session.source.rawValue) }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 11) {
+            SourceMark(source: source, size: 32)
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 5) {
+                    Text(source.name)
+                        .font(.system(size: 14, weight: .semibold))
+                    Text(verbatim: session.project)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Palette.dim)
+                }
+                .lineLimit(1)
+                .accessibilityElement(children: .combine)
+                ForEach(requests) { pending in
+                    question(pending)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func question(_ pending: PermissionsModel.Pending) -> some View {
+        let tool = pending.request.tool
+        let subject = "\(tool) em \(pending.request.project)"
+        return HStack(alignment: .top, spacing: 6) {
+            VStack(alignment: .leading, spacing: 1) {
+                // The text alone does not say which tool it is for.
+                if tool != "Bash" {
+                    Text(verbatim: tool)
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                Text(verbatim: pending.request.text)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            button("Permitir", for: subject, text: .black, background: source.color) {
+                answer(pending.id, true)
+            }
+            button("Negar", for: subject, text: .white, background: Color.white.opacity(0.14)) {
+                answer(pending.id, false)
+            }
+        }
+    }
+
+    private func button(_ title: String, for subject: String, text: Color, background: Color,
+                        action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(text)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 26)
+                .background(background, in: RoundedRectangle(cornerRadius: 10))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel("\(title) \(subject)")
     }
 }
 
