@@ -21,4 +21,9 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
+# mediaremote-adapter reads and controls the music. "cp -R" keeps the links inside the framework.
+scripts/build-adapter.sh
+adapter="$app/Contents/Resources/mediaremote-adapter"; mkdir -p "$adapter"
+cp -R .build/mediaremote-adapter/ "$adapter/"
+# The framework was signed first, because the signature of the app covers it.
 codesign --force --sign - "$app" && codesign --verify --strict "$app" && echo "ok   $app"
