@@ -53,3 +53,21 @@ let package = Package(
 if let name = Context.environment["PALMA_TEST"] {
     package.targets.append(.testTarget(name: "App\(name)Tests", dependencies: ["Palma"] + modules, path: "Tests/App/\(name)"))
 }
+
+// SwiftPM names the root package after its folder. In a folder called "clock" (a worktree
+// of that task), Packages/Clock has the same identity and cannot be a dependency, so its
+// sources are built here as a target. In any other folder nothing changes.
+// It stays last, so that it also reaches the test target.
+if Context.packageDirectory.split(separator: "/").last?.lowercased() == "clock" {
+    package.dependencies.removeAll { dependency in
+        if case .fileSystem(_, let path) = dependency.kind { return path.hasSuffix("Packages/Clock") }
+        return false
+    }
+    package.targets.append(.target(name: "Clock", path: "Packages/Clock/Sources/Clock"))
+    for target in package.targets {
+        target.dependencies = target.dependencies.map { dependency in
+            if case .productItem(name: "Clock", _, _, _) = dependency { return "Clock" }
+            return dependency
+        }
+    }
+}
