@@ -19,6 +19,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>LSMinimumSystemVersion</key><string>14.4</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSAudioCaptureUsageDescription</key><string>O Palma ajusta o volume de cada app. O som não é gravado nem sai do Mac.</string>
+<key>NSDesktopFolderUsageDescription</key><string>O Palma guarda na Bandeja os prints salvos na Mesa.</string>
 </dict></plist>
 PLIST
 # mediaremote-adapter reads and controls the music. "cp -R" keeps the links inside the framework.
