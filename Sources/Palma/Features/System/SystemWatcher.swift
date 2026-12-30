@@ -13,6 +13,8 @@ final class SystemWatcher {
     private let wifi = NWPathMonitor(requiredInterfaceType: .wifi)
     /// The wait before a lost connection counts as a drop.
     private var wifiDrop: DispatchWorkItem?
+    private var isWifiOut = false
+    private var isAsleep = false
 
     /// The headphones that are the sound output now.
     private var headphones: String?
@@ -36,20 +38,46 @@ final class SystemWatcher {
             MainActor.assumeIsolated { self?.wifiPathChanged(isConnected: isConnected) }
         }
         wifi.start(queue: .main)
+        // The clock of the wait stops while the Mac sleeps, so a wait never crosses a sleep.
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.willSleep() }
+        }
+        center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.didWake() }
+        }
+    }
+
+    private func willSleep() {
+        isAsleep = true
+        wifiDrop?.cancel()
+        wifiDrop = nil
+    }
+
+    /// The Mac has the whole wait again to reconnect.
+    private func didWake() {
+        isAsleep = false
+        if isWifiOut { waitForWifi() }
     }
 
     private func wifiPathChanged(isConnected: Bool) {
+        isWifiOut = !isConnected
         if isConnected {
             wifiDrop?.cancel()
             wifiDrop = nil
             model?.wifiChanged(isConnected: true)
-        } else if wifiDrop == nil {
-            let work = DispatchWorkItem { [weak self] in
-                MainActor.assumeIsolated { self?.wifiStayedOut() }
-            }
-            wifiDrop = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: work)
+        } else {
+            waitForWifi()
         }
+    }
+
+    private func waitForWifi() {
+        guard !isAsleep, wifiDrop == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.wifiStayedOut() }
+        }
+        wifiDrop = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: work)
     }
 
     private func wifiStayedOut() {
