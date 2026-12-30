@@ -10,6 +10,9 @@ struct ClipsCard: View {
     /// The order on screen while "Copiado" shows, so the item does not jump away from the pointer.
     @State private var heldOrder: [UUID]?
     @State private var release: Task<Void, Never>?
+    /// The tooltip does not show while Palma is not the active app, so the card says it too.
+    @State private var isShowingPinLimit = false
+    @State private var pinLimitDismissal: Task<Void, Never>?
 
     private static let pinLimitHelp = "Limite de 10 fixados. Desafixe um para fixar outro."
     private static let pinColor = Color(red: 1, green: 0x9a / 255, blue: 0x76 / 255)
@@ -22,6 +25,9 @@ struct ClipsCard: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            if isShowingPinLimit { pinLimitNotice }
+        }
         .background(Palette.card, in: RoundedRectangle(cornerRadius: 16))
         .onAppear {
             model.refreshAccess()
@@ -33,6 +39,7 @@ struct ClipsCard: View {
         }
         .onDisappear {
             showNewOrder()
+            hidePinLimit()
             model.query = ""
             setNotchTyping(false)
         }
@@ -105,6 +112,38 @@ struct ClipsCard: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    private var pinLimitNotice: some View {
+        Text(Self.pinLimitHelp)
+            .font(.system(size: 13, weight: .semibold))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color(white: 0.2), in: RoundedRectangle(cornerRadius: 9))
+            .padding(8)
+            .allowsHitTesting(false)
+    }
+
+    private func togglePin(_ item: ClipItem) {
+        showNewOrder()
+        hidePinLimit()
+        // Only pinning can be refused, and only at the limit.
+        guard !model.setPinned(!item.pinned, item), !item.pinned else { return }
+        isShowingPinLimit = true
+        AccessibilityNotification.Announcement(Self.pinLimitHelp).post()
+        pinLimitDismissal = Task {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            hidePinLimit()
+        }
+    }
+
+    private func hidePinLimit() {
+        pinLimitDismissal?.cancel()
+        pinLimitDismissal = nil
+        isShowingPinLimit = false
+    }
+
     private func row(_ item: ClipItem) -> some View {
         let isAtLimit = !item.pinned && model.history.items.filter(\.pinned).count >= 10
         return HStack(spacing: 4) {
@@ -124,10 +163,7 @@ struct ClipsCard: View {
                 Button("Remover") { model.remove(item) }
             }
 
-            Button {
-                showNewOrder()
-                model.setPinned(!item.pinned, item)
-            } label: {
+            Button { togglePin(item) } label: {
                 Image(systemName: item.pinned ? "pin.fill" : "pin")
                     .font(.system(size: 12))
                     .frame(width: 24, height: 26)
