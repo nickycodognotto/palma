@@ -109,7 +109,10 @@ final class LongCommandModel: ObservableObject {
     private static func removingBlocks(from data: Data) -> Data {
         var data = data
         while let range = block(in: data) {
-            data.removeSubrange(range)
+            // Lines added after the block must not join a last line that had no newline.
+            let joins = range.lowerBound > data.startIndex && data[range.lowerBound - 1] != newline
+                && range.upperBound < data.endIndex
+            data.replaceSubrange(range, with: joins ? [newline] : [])
         }
         return data
     }
@@ -130,7 +133,8 @@ final class LongCommandModel: ObservableObject {
     }
 
     private static let hook = #"""
-    typeset -g _palma_command _palma_started
+    # With a value: without one, sourcing again would print the variables.
+    typeset -g _palma_command="${_palma_command-}" _palma_started="${_palma_started-}"
 
     zmodload zsh/datetime
     autoload -Uz add-zsh-hook
