@@ -21,4 +21,15 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
-codesign --force --sign - "$app" && codesign --verify --strict "$app" && echo "ok   $app"
+# mediaremote-adapter reads and controls the music. `cp -R` keeps the links inside the framework.
+if [[ -f scripts/build-adapter.sh ]]; then
+  bash scripts/build-adapter.sh
+  built=.build/mediaremote-adapter; adapter="$app/Contents/Resources/mediaremote-adapter"
+  mkdir -p "$adapter"
+  cp -R "$built/mediaremote-adapter.pl" "$built/MediaRemoteAdapter.framework" "$built/LICENSE" "$adapter/"
+  # Signed before the app, whose signature covers it.
+  codesign --force --sign - "$adapter/MediaRemoteAdapter.framework"
+else
+  echo "warning: scripts/build-adapter.sh is missing, so the app has no music."
+fi
+codesign --force --sign - "$app" &&codesign --verify --strict "$app" && echo "ok   $app"
