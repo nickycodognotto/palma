@@ -31,6 +31,8 @@ scripts/test-all.sh     # testes
 scripts/bundle.sh       # gera dist/Palma.app
 ```
 
+Se houver um certificado de assinatura chamado `Palma Dev` nas Chaves do Mac, o `bundle.sh` usa ele, e o macOS mantém as permissões entre as versões. Sem ele, funciona igual, mas as permissões podem ser pedidas de novo.
+
 O app é construído pelo Octtum, a partir dos planos em `specs/`. Regras do projeto: `CLAUDE.md`. Modelo completo: `docs/MODELO.md`.
 
 ## Licença

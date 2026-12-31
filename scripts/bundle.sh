@@ -28,4 +28,7 @@ scripts/build-adapter.sh
 adapter="$app/Contents/Resources/mediaremote-adapter"; mkdir -p "$adapter"
 cp -R .build/mediaremote-adapter/ "$adapter/"
 # The framework was signed first, because the signature of the app covers it.
-codesign --force --sign - "$app" && codesign --verify --strict "$app" && echo "ok   $app"
+# With the same certificate, macOS keeps the permissions from one version to the next.
+# Without it, the signature is only for this build, and macOS may ask for them again.
+identity="$(security find-identity -p codesigning | awk '/"Palma Dev"/ {print $2; exit}')"
+codesign --force --sign "${identity:--}" "$app" && codesign --verify --strict "$app" && echo "ok   $app"
