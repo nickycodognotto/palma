@@ -18,7 +18,7 @@ O Palma transforma o notch em um painel para quem programa. Funciona em Macs com
 3. Vá em **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
 
 ## O que tem
-- **Início:** música de qualquer player, timer e alarme.
+- **Início:** a música do Spotify, do app Música e de outros players, timer e alarme.
 - **Agentes:** o Claude Code, o Codex e o [Octtum](https://github.com/nickycodognotto/octtum) avisam quando terminam ou precisam de você. Dá para permitir ou negar os pedidos do Claude Code pelo notch e ver a cota do plano.
 - **Bandeja:** arquivos, prints da tela e os últimos 20 itens copiados.
 - **Notas:** escreva direto no Obsidian.
@@ -27,7 +27,7 @@ O Palma transforma o notch em um painel para quem programa. Funciona em Macs com
 - **Dev:** portas abertas, PRs, projetos e conversões.
 - **Som:** volume e mudo por app.
 - **Sistema:** CPU, memória, rede e disco.
-- **Tela de bloqueio:** relógio personalizável e a música em destaque. Começa desligada.
+- **Tela de bloqueio:** a capa da música ao fundo, controles com o tempo da faixa, bateria e relógios personalizáveis, inclusive com efeito de vidro. Começa desligada.
 
 Dá para desligar e reordenar cada aba.
 
