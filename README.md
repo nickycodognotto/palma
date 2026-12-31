@@ -17,8 +17,6 @@ O Palma transforma o notch em um painel para quem programa. Funciona em Macs com
 2. Abra o Palma. O macOS avisa que não conseguiu verificar o app, porque ainda não há certificado pago da Apple.
 3. Vá em **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
 
-> Primeira versão. Foi usada em um Mac com Apple Silicon e macOS 26. A versão para Intel está no mesmo arquivo, mas ainda não foi testada.
-
 ## O que tem
 - **Início:** música de qualquer player, timer e alarme.
 - **Agentes:** o Claude Code, o Codex e o [Octtum](https://github.com/nickycodognotto/octtum) avisam quando terminam ou precisam de você. Dá para permitir ou negar os pedidos do Claude Code pelo notch e ver a cota do plano.
