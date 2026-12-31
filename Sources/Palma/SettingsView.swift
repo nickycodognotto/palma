@@ -35,6 +35,15 @@ struct SettingsView: View {
     ]
 
     var body: some View {
+        VStack(spacing: 0) {
+            tabs
+            Divider()
+            UpdatesBar(model: features.updates)
+        }
+        .frame(width: 720)
+    }
+
+    private var tabs: some View {
         TabView {
             notch.tabItem { Text("Notch") }
             connections.tabItem { Text("Conexões") }

@@ -15,7 +15,7 @@ App de notch para macOS. O que ele faz: `docs/MODELO.md`. Visual e comportamento
 ## Regras
 - Swift nativo, macOS 14.4 ou mais novo, Apple Silicon e Intel. Sem dependência externa sem aprovação.
 - Nunca copiar código do Atoll nem de outro projeto GPL. O Palma é MIT.
-- Nenhum dado sai do Mac. Sem telemetria. Conteúdo copiado e notas nunca vão para logs.
+- Nenhum dado sai do Mac. Sem telemetria. A busca de versão nova só lê a página pública do GitHub, ao abrir os Ajustes. Conteúdo copiado e notas nunca vão para logs.
 - Nunca reutilizar o login do Claude Code nem de outro programa.
 - Parado, o app não gasta CPU: nada de timer rodando sem motivo.
 - Respeitar "Reduzir movimento" e VoiceOver.

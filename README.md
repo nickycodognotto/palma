@@ -36,7 +36,7 @@ Dá para desligar e reordenar cada aba.
 ![Tela de bloqueio com o relógio e a capa da música](docs/imagens/bloqueio.png)
 
 ## Privacidade
-O Palma não tem telemetria e não envia seus dados. As funções que precisam de permissão só pedem quando você liga ou usa:
+O Palma não tem telemetria e não envia seus dados. Ao abrir os Ajustes, ele consulta no GitHub se há versão nova; dá para desligar ali mesmo. As funções que precisam de permissão só pedem quando você liga ou usa:
 
 | Permissão | Para quê |
 |---|---|

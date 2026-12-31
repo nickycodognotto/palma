@@ -27,6 +27,7 @@ final class Features {
     let sound: SoundModel
     let screenshots: ScreenshotsModel
     let reviews: ReviewsModel
+    let updates: UpdatesModel
 
     var notices: NoticeCenter { context.notices }
 
@@ -51,6 +52,7 @@ final class Features {
         sound = SoundModel(context: context)
         screenshots = ScreenshotsModel(context: context, tray: tray)
         reviews = ReviewsModel(context: context, dev: dev)
+        updates = UpdatesModel(context: context)
         agents.onWorkingChange = { [weak coffee] isWorking in coffee?.agentsWorkingChanged(isWorking) }
         connectCommands()
     }

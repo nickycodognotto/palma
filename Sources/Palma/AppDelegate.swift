@@ -51,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !window.isVisible { Self.center(window) }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+        Task { await features.updates.settingsOpened() }
     }
 
     /// In the middle of the screen with the pointer. A new window has no size until its content
