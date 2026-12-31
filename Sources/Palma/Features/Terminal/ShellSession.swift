@@ -36,6 +36,12 @@ final class ShellSession: TerminalSession {
         terminal.send(txt: text)
     }
 
+    func clear() {
+        // What is above goes here. The program draws its own line again.
+        terminal.feed(text: "\u{1b}[3J")
+        send("\u{0c}")
+    }
+
     func stop() {
         guard !isStopped, !hasExited else { return }
         isStopped = true
@@ -118,6 +124,8 @@ private final class ShellView: LocalProcessTerminalView {
     }
 
     func configure() {
+        // The library also draws the lines above and below, over the rest of the notch.
+        clipsToBounds = true
         // Nothing of the terminal goes to the logs.
         getTerminal().silentLog = true
         appearance = NSAppearance(named: .darkAqua)

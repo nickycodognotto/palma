@@ -16,6 +16,7 @@ import Testing
     var sent: [String] = []
     var isStopped = false
     func send(_ text: String) { sent.append(text) }
+    func clear() {}
     func stop() { isStopped = true }
 }
 

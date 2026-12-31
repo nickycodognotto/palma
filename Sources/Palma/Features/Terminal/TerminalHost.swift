@@ -114,8 +114,8 @@ final class TerminalHostView: NSView {
         }
         // The library does not let its key and mouse methods be overridden.
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { [weak self] event in
-            MainActor.assumeIsolated { self?.handle(event) }
-            return event
+            let isDone = MainActor.assumeIsolated { self?.handle(event) ?? false }
+            return isDone ? nil : event
         }
     }
 
@@ -127,21 +127,29 @@ final class TerminalHostView: NSView {
         responder = nil
     }
 
-    private func handle(_ event: NSEvent) {
-        guard let window, event.window === window else { return }
+    /// True when the key was answered here and must go no further.
+    private func handle(_ event: NSEvent) -> Bool {
+        guard let window, event.window === window else { return false }
         if event.type == .leftMouseDown {
             if bounds.contains(convert(event.locationInWindow, from: nil)) { takeTerminal() }
-            return
+            return false
         }
-        guard terminal.superview === self, window.firstResponder === terminal else { return }
+        guard terminal.superview === self, window.firstResponder === terminal else { return false }
         let flags = event.modifierFlags
         let key = event.charactersIgnoringModifiers?.lowercased()
         // Return, Enter of the number pad and Control+C end the line.
         if event.keyCode == 36 || event.keyCode == 76 || (flags.contains(.control) && key == "c") {
             onTyping(false)
-        } else if !flags.contains(.command) || key == "v" {
+        } else if flags.isDisjoint(with: [.command, .control]) || (flags.contains(.command) && key == "v") {
             onTyping(true)
         }
+        // Before the menus and the views, which may keep a shortcut for themselves.
+        switch TerminalKeys.action(for: event) {
+        case .send(let bytes): model.session?.send(String(decoding: bytes, as: UTF8.self))
+        case .clear: model.session?.clear()
+        case nil: return false
+        }
+        return true
     }
 
     private func leave() {
