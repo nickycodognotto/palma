@@ -84,9 +84,12 @@ struct LockScene: View {
 
     private func time(_ content: LockContent) -> some View {
         let dateHeight: CGFloat = 24
-        let marginAboveCover: CGFloat = 24
-        let room = layout.cover.minY - layout.clockTop - dateHeight - marginAboveCover
-        let style = picture.settings.clockStyle
+        let margin: CGFloat = 24
+        // Without a cover below, the clock may use more of the screen.
+        let floor = content.cover ? layout.cover.minY : content.controls ? layout.controls.minY : size.height * 0.62
+        let room = floor - layout.clockTop - dateHeight - 2 * margin
+        let settings = picture.settings, style = settings.clockStyle
+        let fit = style.fit(scale: settings.clockSize, height: settings.clockHeight, weight: settings.clockWeight, room: room)
         return VStack(spacing: 0) {
             if content.date {
                 Text(picture.now, format: .dateTime.weekday(.wide).day().month(.wide).locale(picture.locale))
@@ -95,8 +98,9 @@ struct LockScene: View {
             }
             if content.clock {
                 LockClock(style: style,
-                          fontSize: style.fontSize(scale: picture.settings.clockSize, room: room),
-                          now: picture.now, locale: picture.locale)
+                          fontSize: fit.fontSize, now: picture.now, locale: picture.locale,
+                          weight: settings.clockWeight, height: fit.height)
+                    .padding(.top, margin)
             }
         }
         .foregroundStyle(picture.clockColor.opacity(0.92))

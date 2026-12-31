@@ -38,6 +38,7 @@ public enum ClockColor: Codable, Equatable, Sendable {
 public struct LockSettings: Codable, Equatable, Sendable {
     private static let key = "lockScreen"
     public static let sizeLimits = 0.7...1.3
+    public static let heightLimits = 1.0...2.2
 
     public var isOn = false
     public var showsClock = true
@@ -49,6 +50,10 @@ public struct LockSettings: Codable, Equatable, Sendable {
     public var clockColor = ClockColor.white
     /// 1 is the normal size. Kept between 0.7 and 1.3 when read.
     public var clockSize = 1.0
+    /// How much taller than normal, with the same width. Kept between 1 and 2.2 when read.
+    public var clockHeight = 1.0
+    /// From 0, the thinnest of the style, to 1. Nil is the weight the style was drawn with.
+    public var clockWeight: Double?
 
     public init() {}
 
@@ -68,6 +73,9 @@ public struct LockSettings: Codable, Equatable, Sendable {
         read(.clockColor, into: &clockColor)
         read(.clockSize, into: &clockSize)
         clockSize = min(max(clockSize, Self.sizeLimits.lowerBound), Self.sizeLimits.upperBound)
+        read(.clockHeight, into: &clockHeight)
+        clockHeight = min(max(clockHeight, Self.heightLimits.lowerBound), Self.heightLimits.upperBound)
+        clockWeight = (try? values.decodeIfPresent(Double.self, forKey: .clockWeight)).flatMap { $0 }.map { min(max($0, 0), 1) }
     }
 
     public static func load(from store: UserDefaults) -> LockSettings {

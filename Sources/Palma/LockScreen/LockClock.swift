@@ -7,25 +7,24 @@ struct LockClock: View {
     let fontSize: CGFloat
     let now: Date
     let locale: Locale
+    var weight: Double?
+    var height: Double = 1
 
     var body: some View {
-        Group {
-            if style == .stacked {
-                // Closer than the lines of a text, to stay small.
-                VStack(spacing: -fontSize * 0.2) {
-                    Text(twoDigits(hour))
-                    Text(twoDigits(Calendar.current.component(.minute, from: now)))
-                }
-            } else {
-                Text(now, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute().locale(locale))
-            }
+        let face = ClockFace(lines: lines, style: style, fontSize: fontSize, weight: weight, height: height)
+        let size = face.size
+        face
+            .frame(width: size.width, height: size.height)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(now, format: .dateTime.hour().minute().locale(locale)))
+    }
+
+    private var lines: [String] {
+        if style == .stacked {
+            return [twoDigits(hour), twoDigits(Calendar.current.component(.minute, from: now))]
         }
-        .font(style.font(size: fontSize))
-        .monospacedDigit()
-        .lineLimit(1)
-        .fixedSize()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(now, format: .dateTime.hour().minute().locale(locale)))
+        return [now.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute().locale(locale))
+            .trimmingCharacters(in: .whitespaces)]
     }
 
     /// The hour alone comes with words in some languages, so it is counted here.
@@ -59,19 +58,6 @@ extension ClockStyle {
         }
     }
 
-    func font(size: CGFloat) -> Font {
-        switch self {
-        case .classic: .system(size: size, weight: .semibold, design: .serif)
-        case .rounded: .system(size: size, weight: .bold, design: .rounded)
-        case .thin: .system(size: size, weight: .thin)
-        case .wide: .system(size: size, weight: .heavy).width(.expanded)
-        case .tall: .system(size: size, weight: .bold).width(.compressed)
-        case .terminal: .system(size: size, weight: .medium, design: .monospaced)
-        case .italic: .system(size: size, weight: .regular, design: .serif).italic()
-        case .stacked: .system(size: size, weight: .bold, design: .rounded)
-        }
-    }
-
     /// The styles look equally big, although their letters do not have the same shape.
     var normalSize: CGFloat {
         switch self {
@@ -83,12 +69,18 @@ extension ClockStyle {
         }
     }
 
-    /// The height of the clock for each point of the font.
-    private var heightRatio: CGFloat { self == .stacked ? 2.2 : 1.2 }
-
-    /// The chosen size, or the largest that fits in `room`.
-    func fontSize(scale: Double, room: CGFloat) -> CGFloat {
-        max(1, min(normalSize * scale, room / heightRatio))
+    /// The chosen size and height, or the largest that fit in `room`. The height gives in first.
+    func fit(scale: Double, height: Double, weight: Double?, room: CGFloat) -> (fontSize: CGFloat, height: Double) {
+        let size = normalSize * scale
+        func total(_ height: Double) -> CGFloat {
+            ClockFace(lines: self == .stacked ? ["00", "00"] : ["00:00"], style: self, fontSize: size,
+                      weight: weight, height: height).size.height
+        }
+        let normal = total(1)
+        guard total(height) > room else { return (size, height) }
+        guard normal < room else { return (max(1, size * room / normal), 1) }
+        // It grows in a straight line.
+        return (size, 1 + (room - normal) / (total(2) - normal))
     }
 }
 

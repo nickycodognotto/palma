@@ -51,7 +51,15 @@ struct LockSettingsView: View {
                 }
                 Section("Relógio") {
                     styles
-                    size
+                    slider("Tamanho", $settings.clockSize, in: LockSettings.sizeLimits)
+                    slider("Altura", $settings.clockHeight, in: LockSettings.heightLimits)
+                    slider("Grossura", weight, in: 0...1)
+                    if settings.clockHeight != 1 || settings.clockWeight != nil {
+                        Button("Voltar à altura e à grossura do estilo") {
+                            settings.clockHeight = 1
+                            settings.clockWeight = nil
+                        }
+                    }
                     color
                 }
                 .disabled(!settings.isOn || !settings.showsClock)
@@ -70,7 +78,10 @@ struct LockSettingsView: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 10) {
             ForEach(ClockStyle.allCases, id: \.self) { style in
                 ClockStyleButton(style: style, isSelected: settings.clockStyle == style) {
+                    guard settings.clockStyle != style else { return }
                     settings.clockStyle = style
+                    // Each style starts with the weight it was drawn with.
+                    settings.clockWeight = nil
                 }
             }
         }
@@ -79,11 +90,12 @@ struct LockSettingsView: View {
         .accessibilityLabel("Estilo do relógio")
     }
 
-    private var size: some View {
-        LabeledContent("Tamanho") {
+    private func slider(_ title: String, _ value: Binding<Double>, in limits: ClosedRange<Double>) -> some View {
+        let percent = "\(Int((value.wrappedValue * 100).rounded()))%"
+        return LabeledContent(title) {
             HStack {
-                Slider(value: $settings.clockSize, in: LockSettings.sizeLimits)
-                    .accessibilityLabel("Tamanho do relógio")
+                Slider(value: value, in: limits)
+                    .accessibilityLabel("\(title) do relógio")
                     .accessibilityValue(percent)
                 Text(percent)
                     .monospacedDigit()
@@ -93,7 +105,13 @@ struct LockSettingsView: View {
         }
     }
 
-    private var percent: String { "\(Int((settings.clockSize * 100).rounded()))%" }
+    private var weight: Binding<Double> {
+        Binding {
+            settings.clockWeight ?? ClockFace.normalWeight(of: settings.clockStyle)
+        } set: {
+            settings.clockWeight = $0
+        }
+    }
 
     @ViewBuilder
     private var color: some View {
