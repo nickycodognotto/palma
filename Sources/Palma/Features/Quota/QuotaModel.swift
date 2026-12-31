@@ -34,7 +34,7 @@ final class QuotaModel: ObservableObject {
 
     func receive(_ payload: Data) {
         guard let new = try? JSONDecoder().decode(ClaudeQuota.self, from: payload) else { return }
-        let merged = ClaudeQuota(fiveHour: new.fiveHour ?? last?.fiveHour, weekly: new.weekly ?? last?.weekly)
+        let merged = ClaudeQuota(fiveHour: newest(last?.fiveHour, new.fiveHour), weekly: newest(last?.weekly, new.weekly))
         // It arrives many times with the same numbers.
         guard merged != last, let data = try? JSONEncoder().encode(merged) else { return }
         last = merged
@@ -62,6 +62,18 @@ final class QuotaModel: ObservableObject {
             return
         }
         isConnected = (try? ClaudeSettings.installStatusLine(in: data, command: command)) == data
+    }
+
+    /// Every open session of Claude Code repeats the last numbers it saw, so what arrives last
+    /// may be old. Inside a window the use only grows, and a later window has a later reset.
+    private func newest(_ old: ClaudeQuota.Window?, _ new: ClaudeQuota.Window?) -> ClaudeQuota.Window? {
+        guard let old, let new else { return new ?? old }
+        guard let oldReset = old.resetsAt, let newReset = new.resetsAt else { return new }
+        // The same window may come with a small difference in time.
+        let difference = newReset.timeIntervalSince(oldReset)
+        if difference < -60 { return old }
+        if difference > 60 { return new }
+        return new.percent >= old.percent ? new : old
     }
 
     /// After the reset the old number is no longer true.

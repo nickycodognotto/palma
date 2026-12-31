@@ -144,3 +144,29 @@ private struct Closed: Error {}
     #expect(throws: (any Error).self) { try model.connect() }
     #expect(try Data(contentsOf: file) == original)
 }
+
+/// Each open session of Claude Code repeats the last numbers it saw, even hours later.
+@MainActor @Test func anIdleSessionDoesNotBringOldNumbersBack() throws {
+    let context = try makeContext()
+    context.now = { Date(timeIntervalSince1970: 900_000) }
+    let model = QuotaModel(context: context, command: "/tmp/palma statusline")
+    func receive(_ percent: Double, reset: Double) throws {
+        model.receive(try JSONEncoder().encode(ClaudeQuota(
+            fiveHour: .init(percent: percent, resetsAt: Date(timeIntervalSince1970: reset)), weekly: nil)))
+    }
+    try receive(50, reset: 910_000)
+    // The same window, seen earlier.
+    try receive(20, reset: 910_000)
+    #expect(model.fiveHour?.percent == 50)
+    // A window that is over.
+    try receive(90, reset: 890_000)
+    #expect(model.fiveHour?.percent == 50)
+    try receive(55, reset: 910_001)
+    #expect(model.fiveHour?.percent == 55)
+    // The next window starts low.
+    context.now = { Date(timeIntervalSince1970: 911_000) }
+    try receive(55, reset: 910_000)
+    #expect(model.fiveHour == nil)
+    try receive(3, reset: 928_000)
+    #expect(model.fiveHour?.percent == 3)
+}
