@@ -140,3 +140,34 @@ private struct Closed: Error {}
     #expect(finished != empty)
     #expect(try finished != picture([claude("Notification", message: "Posso?")]))
 }
+
+/// A minute after the reply, Claude Code repeats that it is waiting.
+@MainActor @Test func eachReplyGivesOneNotice() {
+    let context = makeContext()
+    let model = makeModel(context)
+    var posted = 0
+    context.notices.onShown = { posted += 1 }
+    func stop(_ reply: String) -> Command {
+        .hook(agent: "claude", payload: try! JSONSerialization.data(withJSONObject: [
+            "session_id": "s1", "cwd": "/projetos/vitrine", "hook_event_name": "Stop", "last_assistant_message": reply]))
+    }
+    let reminder = claude("Notification", message: "Claude is waiting for your input")
+
+    model.receive(claude("UserPromptSubmit"))
+    model.receive(stop("Feito. Posso fazer o commit?"))
+    #expect(context.notices.current?.title == "Claude Code fez uma pergunta")
+    #expect(context.notices.current?.detail == "vitrine: Posso fazer o commit?")
+    // It leaves by itself, like the one of the end.
+    #expect(context.notices.current?.waitsForAnswer == false)
+    context.notices.act(0)
+    let before = posted
+    model.receive(reminder)
+    #expect(posted == before && context.notices.current == nil)
+    #expect(model.sessions.first?.message == "Posso fazer o commit?")
+
+    // Interrupted with Esc: there was no end, so the session stops working in silence.
+    model.receive(claude("UserPromptSubmit"))
+    #expect(model.isWorking)
+    model.receive(reminder)
+    #expect(!model.isWorking && context.notices.current == nil)
+}

@@ -16,6 +16,11 @@ public struct AgentBoard: Sendable {
         recent.contains { $0.state == .working }
     }
 
+    /// Whether the session of `event` is working.
+    public func isWorking(on event: AgentEvent) -> Bool {
+        recent.contains { $0.source == event.source && $0.session == event.session && $0.state == .working }
+    }
+
     public mutating func apply(_ event: AgentEvent) {
         recent.removeAll { $0.source == event.source && $0.session == event.session }
         if event.state != .ended {

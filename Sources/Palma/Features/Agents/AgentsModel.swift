@@ -101,6 +101,11 @@ final class AgentsModel: ObservableObject {
             default: nil
             }
             guard let event else { return }
+            if event.source == .claude, AgentParser.isReminder(payload) {
+                // An interrupted turn has no end of its own, so this is what ends it.
+                if board.isWorking(on: event) { update(event) }
+                return
+            }
             // The question is on screen, with its own buttons.
             if event.source == .claude, event.state == .waiting, isAskingPermission(event.session) { return }
             update(event)
@@ -155,15 +160,18 @@ final class AgentsModel: ObservableObject {
         switch event.state {
         case .working, .ended:
             break
-        case .waiting:
+        case .waiting where !event.isReply:
             let detail = [event.project, event.message].filter { !$0.isEmpty }.joined(separator: ": ")
             context.notices.post(Notice(id: waiting, source: source, title: "\(name) precisa de você",
                                         detail: detail, actions: ["Ok"], waitsForAnswer: true))
-        case .finished:
+        case .finished, .waiting:
             let finished = "agent-finished-\(source)-\(event.session)"
             context.notices.dismiss(id: finished)
-            let notice = Notice(id: finished, source: source, title: "\(name) terminou",
-                                detail: event.project, actions: ["Abrir"])
+            // One notice for each reply, whether or not it ends with a question.
+            let detail = [event.project, event.isReply ? event.message : ""].filter { !$0.isEmpty }
+            let notice = Notice(id: finished, source: source,
+                                title: event.isReply ? "\(name) fez uma pergunta" : "\(name) terminou",
+                                detail: detail.joined(separator: ": "), actions: ["Abrir"])
             context.notices.post(notice) { [weak context] _ in context?.openTab(.agents) }
         }
     }
