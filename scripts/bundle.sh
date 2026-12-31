@@ -1,13 +1,27 @@
 #!/bin/bash
-# Makes dist/Palma.app, signed only for this Mac. Open it with: open dist/Palma.app
+# Makes dist/Palma.app for this Mac. Open it with: open dist/Palma.app
+# scripts/bundle.sh --universal makes it for Apple Silicon and Intel.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-swift build -c release --product Palma 2>&1 | tail -5
+version="$(cat VERSION)"
+# The Command Line Tools build one processor at a time.
+[[ "${1:-}" == --universal ]] && processors=(arm64 x86_64) || processors=("$(uname -m)")
+programs=()
+for processor in "${processors[@]}"; do
+  options=(-c release --product Palma --triple "$processor-apple-macosx14.4")
+  swift build "${options[@]}" 2>&1 | tail -5
+  programs+=("$(swift build "${options[@]}" --show-bin-path)/Palma")
+done
 app=dist/Palma.app; rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Helpers"
-cp "$(swift build -c release --show-bin-path)/Palma" "$app/Contents/MacOS/Palma"
+lipo -create "${programs[@]}" -output "$app/Contents/MacOS/Palma"
+cp Resources/Palma.icns "$app/Contents/Resources/"
+mkdir "$app/Contents/Resources/Licenses"
+cp LICENSE "$app/Contents/Resources/Licenses/Palma.txt"
+cp Vendor/SwiftTerm/LICENSE "$app/Contents/Resources/Licenses/SwiftTerm.txt"
+cp Vendor/mediaremote-adapter/LICENSE "$app/Contents/Resources/Licenses/mediaremote-adapter.txt"
 # The command line is the same program. A file "palma" beside "Palma" would replace it: macOS ignores case.
 ln -s ../MacOS/Palma "$app/Contents/Helpers/palma"
-cat > "$app/Contents/Info.plist" <<'PLIST'
+cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -15,7 +29,9 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>Palma</string>
 <key>CFBundleIdentifier</key><string>app.palma.Palma</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleShortVersionString</key><string>$version</string>
+<key>CFBundleVersion</key><string>$version</string>
+<key>CFBundleIconFile</key><string>Palma</string>
 <key>LSMinimumSystemVersion</key><string>14.4</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>

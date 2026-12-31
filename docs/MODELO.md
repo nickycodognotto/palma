@@ -1,7 +1,7 @@
 # Palma: modelo do app (2026-12-27)
 
 Entrada para o Arquiteto do Octtum. O protótipo em `docs/prototipo/index.html` é a referência de visual e de comportamento.
-Itens marcados com **(proposta)** ainda não foram confirmados pelo Nícolas.
+Itens marcados com **(proposta)** ainda não foram confirmados pelo dono do projeto.
 
 ## Princípios
 - Funciona em qualquer Mac: com notch, sem notch, com menu escondido, tela cheia e monitor externo.
@@ -96,7 +96,7 @@ extension Animation {
 ## Ordem de construção
 O primeiro lançamento público sai com **tudo** o que está neste modelo. As etapas abaixo são internas.
 
-1. **Base:** encaixe, estados, animações, abas, aba salva e Ajustes. Em sequência, com o Nícolas aprovando no olho.
+1. **Base:** encaixe, estados, animações, abas, aba salva e Ajustes. Em sequência, com o dono do projeto aprovando no olho.
 2. **Dia a dia:** música, agentes e avisos, bandeja de arquivos, timers e terminal.
 3. **Complementos:** área de transferência, prints, café, notas, sistema, horário, bateria, avisos do sistema, Caps Lock e aba Dev.
 4. **Som e tela de bloqueio:** volume por app, volume do Mac e a música com a tela bloqueada.

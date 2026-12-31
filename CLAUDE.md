@@ -9,7 +9,7 @@ App de notch para macOS. O que ele faz: `docs/MODELO.md`. Visual e comportamento
 
 ## Comandos
 - `scripts/test.sh <Pacote>`: testes de um pacote. `scripts/test-all.sh`: todos, e o app.
-- `scripts/check-app.sh`: compila o app e confere os tamanhos. `scripts/bundle.sh`: gera `dist/Palma.app`.
+- `scripts/check-app.sh`: compila o app e confere os tamanhos. `scripts/bundle.sh`: gera `dist/Palma.app`. `scripts/dmg.sh`: gera o instalador, com a versão de `VERSION`.
 - `swift test` direto falha sem o Xcode; use os scripts.
 
 ## Regras
