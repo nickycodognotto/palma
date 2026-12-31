@@ -120,3 +120,11 @@ private let spotify = "com.spotify.client"
     #expect(try !Renderer.png(SoundTab(features: features).frame(width: 682, height: SoundTab.height)).isEmpty)
     #expect(!features.sound.isOn)
 }
+
+@Test func knowsWhichAppsMakeSound() {
+    #expect(SoundApps.makesSound(info: ["LSApplicationCategoryType": "public.app-category.music"]))
+    #expect(SoundApps.makesSound(info: ["LSApplicationCategoryType": "public.app-category.puzzle-games"]))
+    #expect(SoundApps.makesSound(info: ["CFBundleURLTypes": [["CFBundleURLSchemes": ["http", "https"]]]]))
+    #expect(!SoundApps.makesSound(info: ["LSApplicationCategoryType": "public.app-category.developer-tools"]))
+    #expect(!SoundApps.makesSound(info: [:]))
+}

@@ -1,7 +1,7 @@
 import AppKit
 import CoreAudio
 
-/// Keeps the list of apps that play and their taps. Everything runs on `queue`,
+/// Keeps the list of open apps with sound and their taps. Everything runs on `queue`,
 /// because Core Audio can take long to answer.
 final class TapEngine: @unchecked Sendable {
     /// One for all engines, so an old one is undone before the next starts.
@@ -9,6 +9,14 @@ final class TapEngine: @unchecked Sendable {
     var queue: DispatchQueue { Self.sharedQueue }
     var onApps: ([SoundApp]) -> Void = { _ in }
     var onBlocked: () -> Void = {}
+    /// This app was heard, so it makes sound.
+    var onPlayed: (String) -> Void = { _ in }
+
+    struct OpenApp {
+        let id: String
+        let name: String
+        let pid: pid_t
+    }
 
     private struct App {
         let name: String
@@ -26,6 +34,7 @@ final class TapEngine: @unchecked Sendable {
     ]
 
     private var isRunning = false
+    private var openApps: [OpenApp] = []
     private var apps: [String: App] = [:]
     private var published: [SoundApp] = []
     private var gains: [String: Float] = [:]
@@ -75,8 +84,15 @@ final class TapEngine: @unchecked Sendable {
         reconcile(id)
     }
 
+    /// Open apps that make sound, even if they have not played yet.
+    func setOpenApps(_ apps: [OpenApp]) {
+        openApps = apps
+        scan()
+    }
+
     func appClosed(pid: pid_t) {
         guard isRunning else { return }
+        openApps.removeAll { $0.pid == pid }
         for (id, app) in apps where app.pid == pid { forget(id) }
         publish()
     }
@@ -117,13 +133,18 @@ final class TapEngine: @unchecked Sendable {
                 listen(process, kAudioProcessPropertyIsRunningOutput)
             }
             let isPlaying = (Self.value(process, kAudioProcessPropertyIsRunningOutput, UInt32(0)) ?? 0) != 0
-            // An app joins the list when it plays, and stays until it closes.
+            // An app of the Dock joins when macOS knows its sound. One without a window, such as
+            // a menu bar app, only when it plays. Both stay until they close.
             if apps[owner.id] == nil {
-                guard isPlaying else { continue }
+                guard isPlaying || owner.isInDock else { continue }
                 apps[owner.id] = App(name: owner.name, pid: owner.pid)
             }
+            if isPlaying { onPlayed(owner.id) }
             apps[owner.id]?.processes.append(process)
             if isPlaying { apps[owner.id]?.isPlaying = true }
+        }
+        for app in openApps where apps[app.id] == nil {
+            apps[app.id] = App(name: app.name, pid: app.pid)
         }
         for (id, app) in apps {
             apps[id]?.processes.sort()
@@ -148,7 +169,7 @@ final class TapEngine: @unchecked Sendable {
     }
 
     /// The app a process belongs to: a helper of Chrome is Chrome. Palma is skipped.
-    private static func owner(of pid: pid_t) -> (id: String, name: String, pid: pid_t)? {
+    private static func owner(of pid: pid_t) -> (id: String, name: String, pid: pid_t, isInDock: Bool)? {
         // The services of the system, such as the one that plays for Safari, are outside
         // the bundle of their app. macOS knows who is responsible for them.
         var app = bundle(of: pid)
@@ -159,7 +180,7 @@ final class TapEngine: @unchecked Sendable {
         guard let running = NSRunningApplication.runningApplications(withBundleIdentifier: id).first,
               running.activationPolicy != .prohibited, running.processIdentifier != getpid() else { return nil }
         let name = running.localizedName ?? app.bundleURL.deletingPathExtension().lastPathComponent
-        return (id, name, running.processIdentifier)
+        return (id, name, running.processIdentifier, running.activationPolicy == .regular)
     }
 
     /// The outermost ".app" around the program of a process.

@@ -55,9 +55,9 @@ final class SoundModel: ObservableObject {
     private var applied: [String: Double] = [:]
     private var quitObserver: NSObjectProtocol?
 
-    init(context: FeatureContext, makeMixer: @escaping @MainActor () -> AppMixer = { ProcessTapMixer() }) {
+    init(context: FeatureContext, makeMixer: (@MainActor () -> AppMixer)? = nil) {
         self.context = context
-        self.makeMixer = makeMixer
+        self.makeMixer = makeMixer ?? { [store = context.store] in ProcessTapMixer(store: store) }
         isOn = context.store.bool(forKey: Self.enabledKey)
         let saved = context.store.dictionary(forKey: Self.volumesKey) as? [String: [String: Double]] ?? [:]
         choices = saved.mapValues {

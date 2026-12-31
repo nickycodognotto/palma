@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 struct SoundTab: TabContent {
-    static let height: CGFloat = 100
+    static let height: CGFloat = 140
     @ObservedObject private var model: SoundModel
 
     init(features: Features) {
@@ -35,10 +35,10 @@ struct SoundTab: TabContent {
                 }
             }
         } else if model.rows.isEmpty {
-            Text("Nenhum app tocando agora.")
+            Text("Nenhum app com som aberto.")
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.dim)
-        } else if model.rows.count > 4 {
+        } else if model.rows.count > 6 {
             ScrollView { grid.padding(.vertical, 13) }
         } else {
             grid
