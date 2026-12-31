@@ -24,7 +24,7 @@ Itens marcados com **(proposta)** ainda não foram confirmados pelo Nícolas.
 - Horário: só com o notch aberto, no topo do painel.
 - Caps Lock: enquanto estiver ligado, o notch fechado mostra "Caps Lock" no lugar da música e do resto. Outros avisos passam por cima e ele volta. Com o painel aberto, vira um ícone no topo.
 - Bateria: símbolo que enche conforme a porcentagem, no topo do painel; verde carregando, amarelo no modo Pouca Energia, vermelho até 20%.
-- Volume do Mac aparece dentro da faixa do notch, sem descer.
+- Volume do Mac aparece dentro da faixa do notch, sem descer. Com a permissão de Acessibilidade, o aviso da Apple não aparece junto.
 - Comando ou pergunta em aviso nunca é cortado: o texto quebra linha.
 
 ## Abas
@@ -44,13 +44,13 @@ Todas podem ser ligadas, desligadas e reordenadas.
    - GitHub: PRs com testes quebrados, prontos ou esperando revisão, com avisos.
    - Projetos: ramo atual, mudanças sem commit e abrir no VS Code.
    - Converter: JSON, Base64, UUID, data e cor.
-8. **Som:** volume e mudo por app.
+8. **Som:** volume e mudo por app. Mostra os apps abertos que usam som, mesmo parados.
 9. **Sistema:** CPU, memória, rede e disco.
 
 ## Tela de bloqueio
 Entra antes do lançamento, em um módulo separado. Desligada por padrão **(proposta)**, com o relógio Clássico.
 - Música em foco: capa grande, fundo com as cores da capa, título e controles.
-- Relógio próprio, escolhido nos Ajustes com prévia: estilo, tamanho e cor (branco, cor da capa ou outra). Fica fixo; só muda se a pessoa trocar.
+- Relógio próprio, escolhido nos Ajustes com prévia: estilo, tamanho, altura, grossura e cor (branco, cor da capa ou outra). Fica fixo; só muda se a pessoa trocar.
 - Estilos: Clássico, Redondo, Fino, Largo, Alto, Terminal, Itálico e Empilhado.
 - Tudo pode ser ligado, desligado e personalizado nos Ajustes: a função inteira, relógio, data, capa, fundo e controles.
 - O fundo com as cores da capa cobre a tela toda; o papel de parede não aparece em volta da música.

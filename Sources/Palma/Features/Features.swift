@@ -113,6 +113,7 @@ final class Features {
         notices.preferencesChanged()
         activity.refresh()
         permissions.preferencesChanged()
+        volume.updateKeys()
         screenshots.preferencesChanged()
     }
 }

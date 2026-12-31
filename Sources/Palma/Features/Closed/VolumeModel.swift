@@ -1,3 +1,5 @@
+import AppKit
+import ApplicationServices
 import AudioToolbox
 import CoreAudio
 import Foundation
@@ -10,7 +12,16 @@ final class VolumeModel: ObservableObject {
     @Published private(set) var level: Double = 0
     @Published private(set) var isMuted = false
 
+    /// The person wants only the notice of the notch.
+    @Published private(set) var hidesApple: Bool
+    /// It is on, but macOS has not allowed it.
+    @Published private(set) var needsPermission = false
+
+    private static let hidesAppleKey = "volume.hidesApple"
     private let context: FeatureContext
+    private lazy var keys = VolumeKeyTap { [weak self] in self?.pressed($0, fine: $1) ?? false }
+    private lazy var click = NSSound(contentsOfFile: "/System/Library/LoginPlugins/BezelServices.loginPlugin/Contents/Resources/volume.aiff",
+                                     byReference: true)
     /// Shows the volume in the notch.
     var onChange: () -> Void = {}
 
@@ -21,6 +32,7 @@ final class VolumeModel: ObservableObject {
 
     init(context: FeatureContext) {
         self.context = context
+        hidesApple = context.store.bool(forKey: Self.hidesAppleKey)
     }
 
     /// The model lives as long as the app, so the listeners never outlive it.
@@ -31,6 +43,66 @@ final class VolumeModel: ObservableObject {
         AudioObjectAddPropertyListener(AudioObjectID(kAudioObjectSystemObject), &address,
                                        volumeListener, Unmanaged.passUnretained(self).toOpaque())
         outputChanged()
+        // macOS tells every app when the list of Accessibility changes, a little before it is ready.
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                MainActor.assumeIsolated { self?.updateKeys() }
+            }
+        }
+        updateKeys()
+    }
+
+    func setHidesApple(_ on: Bool) {
+        hidesApple = on
+        context.store.set(on, forKey: Self.hidesAppleKey)
+        if on, !AXIsProcessTrusted() {
+            _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        }
+        updateKeys()
+    }
+
+    /// Without the notice of the notch, the one of macOS stays.
+    func updateKeys() {
+        guard isStarted, hidesApple, context.preferences.isOn(.volumeInNotch) else {
+            needsPermission = false
+            keys.stop()
+            return
+        }
+        // Never keeps a tap that lost its permission: the keys could stop.
+        guard AXIsProcessTrusted() else {
+            keys.stop()
+            needsPermission = true
+            return
+        }
+        needsPermission = !keys.start()
+    }
+
+    /// Does what macOS would. False when this output has no volume to change.
+    private func pressed(_ key: VolumeKey, fine: Bool) -> Bool {
+        guard Self.canSet(device, key.kind == .mute ? Self.mute : Self.volume) else { return false }
+        guard key.isDown else {
+            if key.kind != .mute { playClick() }
+            return true
+        }
+        if key.kind == .mute {
+            if !key.isRepeat { Self.set(device, Self.mute, to: UInt32(isMuted ? 0 : 1)) }
+        } else {
+            if isMuted { Self.set(device, Self.mute, to: UInt32(0)) }
+            Self.set(device, Self.volume, to: Float32(VolumeKey.level(from: level, up: key.kind == .up, fine: fine)))
+        }
+        readDevice()
+        // Also at the ends, where nothing changes.
+        onChange()
+        return true
+    }
+
+    /// Only for who turned it on in the settings of macOS.
+    private func playClick() {
+        guard UserDefaults.standard.integer(forKey: "com.apple.sound.beep.feedback") == 1 else { return }
+        click?.stop()
+        click?.play()
     }
 
     func read(level: Double, isMuted: Bool) {
@@ -104,6 +176,18 @@ final class VolumeModel: ObservableObject {
         var device = AudioObjectID(kAudioObjectUnknown)
         _ = get(AudioObjectID(kAudioObjectSystemObject), defaultOutput, into: &device)
         return device
+    }
+
+    private static func canSet(_ object: AudioObjectID, _ address: AudioObjectPropertyAddress) -> Bool {
+        var address = address
+        var can = DarwinBoolean(false)
+        return AudioObjectIsPropertySettable(object, &address, &can) == noErr && can.boolValue
+    }
+
+    private static func set<Value: BitwiseCopyable>(_ object: AudioObjectID, _ address: AudioObjectPropertyAddress, to value: Value) {
+        var address = address
+        var value = value
+        AudioObjectSetPropertyData(object, &address, 0, nil, UInt32(MemoryLayout<Value>.size), &value)
     }
 
     private static func get<Value>(_ object: AudioObjectID, _ address: AudioObjectPropertyAddress,

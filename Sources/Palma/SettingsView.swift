@@ -68,6 +68,7 @@ struct SettingsView: View {
                     }
                 }
                 section("Geral", Self.general)
+                VolumeSettings(model: features.volume)
             }
             Form {
                 section("Mostrar com o notch fechado", Self.closed)

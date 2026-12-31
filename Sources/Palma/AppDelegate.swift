@@ -45,10 +45,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.title = "Ajustes do Palma"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
-            window.center()
             settingsWindow = window
         }
+        guard let window = settingsWindow else { return }
+        if !window.isVisible { Self.center(window) }
         NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// In the middle of the screen with the pointer. A new window has no size until its content
+    /// is measured: centering it before that left the title bar out of reach.
+    static func center(_ window: NSWindow) {
+        if let content = window.contentViewController?.view {
+            content.layoutSubtreeIfNeeded()
+            window.setContentSize(content.fittingSize)
+        }
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        guard let area = screen?.visibleFrame else { return }
+        let size = window.frame.size
+        window.setFrameOrigin(NSPoint(x: area.midX - size.width / 2,
+                                      // The title bar always stays inside.
+                                      y: min(area.midY - size.height / 2, area.maxY - size.height)))
     }
 }
