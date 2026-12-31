@@ -39,6 +39,7 @@ struct LockSettingsView: View {
                     Toggle("Capa da música", isOn: $settings.showsCover)
                     Toggle("Fundo com as cores da capa", isOn: $settings.showsBackground)
                     Toggle("Controles da música", isOn: $settings.showsControls)
+                    Toggle("Bateria", isOn: $settings.showsBattery)
                 }
                 .disabled(!settings.isOn)
                 Section("Música") {
@@ -179,7 +180,7 @@ private struct LockPreview: View {
     private static let scale: CGFloat = 0.23
 
     private var picture: LockPicture {
-        var picture = LockPicture(settings: settings, track: .example, wallpaper: wallpaper)
+        var picture = LockPicture(settings: settings, track: .example, wallpaper: wallpaper, battery: .example)
         // Also shows what the person would get by turning it on.
         picture.settings.isOn = true
         return picture

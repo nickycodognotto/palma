@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import LockScreen
 
 /// The music that is playing or paused.
@@ -8,6 +9,9 @@ struct LockTrack {
     let cover: CGImage?
     var isPlaying: Bool
     let softCover: CGImage?
+    /// In seconds. Zero when the player does not say.
+    var duration: Double = 0
+    var elapsed: @Sendable (Date) -> Double = { _ in 0 }
     /// Neutral when there is no cover.
     let palette: CoverPalette
 

@@ -40,6 +40,11 @@ public struct LockContent: Equatable, Sendable {
         )
     }
 
+    /// The battery of Apple is only hidden when something covers the screen.
+    public func showsBattery(_ settings: LockSettings) -> Bool {
+        settings.isOn && settings.showsBattery && background != .none
+    }
+
     public var isEmpty: Bool {
         background == .none && !clock && !date && !cover && !controls
     }

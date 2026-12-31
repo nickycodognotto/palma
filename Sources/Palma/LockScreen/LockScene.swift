@@ -11,6 +11,10 @@ struct LockPicture {
     var now = Date()
     /// Unlocked, and still over the desktop: it must hide all of it.
     var isLeaving = false
+    /// Nil on a Mac without a battery.
+    var battery: BatteryStatus?
+    /// Nothing moves: the display is asleep, or this is only a picture.
+    var isStill = false
     var locale = Locale.ofMac
 
     var content: LockContent {
@@ -50,6 +54,16 @@ struct LockScene: View {
             }
         }
         .frame(width: size.width, height: size.height, alignment: .top)
+        .overlay(alignment: .topTrailing) {
+            if content.showsBattery(picture.settings), let battery = picture.battery {
+                BatteryView(status: battery)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.5), radius: 6)
+                    .padding(.top, 14)
+                    .padding(.trailing, 22)
+            }
+        }
         // At once when leaving: the gap would show the desktop while it closed.
         .animation(picture.isLeaving ? nil : spring, value: isYielding)
     }
@@ -255,6 +269,9 @@ struct LockControls: View {
             if !track.artist.isEmpty {
                 Text(track.artist).font(.system(size: 11)).opacity(0.75)
             }
+            if track.duration > 0 {
+                progress
+            }
             HStack(spacing: 14) {
                 button("backward.fill", "Música anterior", previous)
                 button(track.isPlaying ? "pause.fill" : "play.fill", track.isPlaying ? "Pausar" : "Tocar", playPause)
@@ -268,6 +285,38 @@ struct LockControls: View {
         // Without a plate, the text needs its own edge.
         .shadow(color: .black.opacity(style == .dark ? 0 : 0.5), radius: 6)
         .background { plate }
+    }
+
+    @ViewBuilder
+    private var progress: some View {
+        if track.isPlaying && !picture.isStill {
+            // The only thing that changes each second, so only this is drawn again.
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                bar(at: timeline.date)
+            }
+        } else {
+            bar(at: Date())
+        }
+    }
+
+    private func bar(at date: Date) -> some View {
+        let elapsed = min(track.elapsed(date), track.duration)
+        let now = MusicCard.clock(elapsed), total = MusicCard.clock(track.duration)
+        return HStack(spacing: 8) {
+            Text(now)
+            GeometryReader { bar in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.25))
+                    Capsule().frame(width: bar.size.width * elapsed / track.duration)
+                }
+            }
+            .frame(height: 4)
+            Text(total)
+        }
+        .font(.system(size: 10).monospacedDigit())
+        .frame(height: 14)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Tempo \(now) de \(total)")
     }
 
     @ViewBuilder
@@ -298,7 +347,7 @@ struct LockControls: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 20, weight: .semibold))
-                .frame(width: 52, height: 36)
+                .frame(width: 52, height: 30)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -312,8 +361,10 @@ struct LockComposition: View {
     let size: CGSize
 
     var body: some View {
+        var picture = picture
+        picture.isStill = true
         let controls = LockLayout(width: size.width, height: size.height).controls
-        ZStack(alignment: .top) {
+        return ZStack(alignment: .top) {
             LockScene(picture: picture, size: size)
             if picture.content.controls, let track = picture.track {
                 LockControls(picture: picture, screen: size, track: track)

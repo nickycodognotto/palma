@@ -49,7 +49,8 @@ Todas podem ser ligadas, desligadas e reordenadas.
 
 ## Tela de bloqueio
 Entra antes do lançamento, em um módulo separado. Desligada por padrão **(proposta)**, com o relógio Clássico.
-- Música em foco: capa grande, fundo com as cores da capa, título e controles.
+- Música em foco: capa grande, fundo com as cores da capa, título, progresso e controles.
+- Bateria no canto de cima, quando o Palma cobre a da Apple.
 - Relógio próprio, escolhido nos Ajustes com prévia: estilo, tamanho, altura, grossura e cor (branco, cor da capa ou outra). Fica fixo; só muda se a pessoa trocar.
 - Estilos: Clássico, Redondo, Fino, Largo, Alto, Terminal, Itálico, Empilhado, iPhone e Condensado. Os dois últimos usam os números dos relógios da Apple.
 - Efeito de vidro opcional no relógio, em qualquer estilo.

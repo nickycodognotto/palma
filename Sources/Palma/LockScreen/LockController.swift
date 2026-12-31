@@ -44,7 +44,19 @@ final class LockController: NSObject {
     private var panels: Panels?
     private var timer: Timer?
     private var wallpaperTask: Task<Void, Never>?
+    /// Read before the Mac locks: reading it takes long enough for the screen of Apple to be seen.
+    private var wallpaper: Wallpaper?
     private var isDisplayAsleep = false
+    /// Told by the app whenever macOS says it changed.
+    var battery: BatteryStatus? {
+        didSet {
+            // The time to full changes often and does not appear here.
+            guard machine.phase != .hidden, battery?.percent != oldValue?.percent
+                || battery?.isCharging != oldValue?.isCharging
+                || battery?.isLowPowerMode != oldValue?.isLowPowerMode else { return }
+            model.picture.battery = battery
+        }
+    }
 
     init(store: UserDefaults, music: any LockMusic) {
         self.store = store
@@ -66,6 +78,7 @@ final class LockController: NSObject {
                               name: NSWorkspace.screensDidWakeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        loadWallpaper()
     }
 
     // MARK: Events
@@ -76,25 +89,30 @@ final class LockController: NSObject {
         guard settings.isOn else { return }
         machine.locked(at: uptime)
         isDisplayAsleep = CGDisplayIsAsleep(CGMainDisplayID()) != 0
-        model.picture = LockPicture(settings: settings, track: music.track, phase: machine.phase)
+        model.picture = LockPicture(settings: settings, track: music.track, phase: machine.phase,
+                                    battery: battery, isStill: isDisplayAsleep)
+        model.picture.wallpaper = wallpaper
+        // It may have changed since the last time.
+        loadWallpaper()
         update()
     }
 
     @objc private func screenUnlocked() {
         machine.unlocked()
-        wallpaperTask?.cancel()
-        wallpaperTask = nil
         model.picture.isLeaving = true
         dismissPanels()
+        loadWallpaper()
     }
 
     @objc private func displaySlept() {
         isDisplayAsleep = true
+        if machine.phase != .hidden { model.picture.isStill = true }
         updateTimer()
     }
 
     @objc private func displayWoke() {
         isDisplayAsleep = false
+        if machine.phase != .hidden { model.picture.isStill = false }
         updateTimer()
     }
 
@@ -113,22 +131,21 @@ final class LockController: NSObject {
     // MARK: Windows
 
     private func update() {
-        loadWallpaperIfNeeded()
         updatePanels()
         updateTimer()
     }
 
-    private func loadWallpaperIfNeeded() {
-        let picture = model.picture
-        // Asks what would appear if there were a wallpaper.
-        let wanted = LockContent(picture.settings, hasMusic: picture.track != nil, hasWallpaper: true)
-        guard wanted.background == .wallpaper, wallpaperTask == nil, let screen = NSScreen.screens.first else { return }
+    private func loadWallpaper() {
+        guard wallpaperTask == nil, LockSettings.load(from: store).isOn, let screen = NSScreen.screens.first else { return }
         wallpaperTask = Task { [weak self] in
-            let wallpaper = await Wallpaper.load(for: screen)
-            guard let self, !Task.isCancelled, let wallpaper else { return }
-            self.model.picture.wallpaper = wallpaper
-            self.updatePanels()
-            self.updateTimer()
+            let loaded = await Wallpaper.load(for: screen)
+            guard let self else { return }
+            self.wallpaperTask = nil
+            guard let loaded else { return }
+            self.wallpaper = loaded
+            guard self.machine.phase != .hidden else { return }
+            self.model.picture.wallpaper = loaded
+            self.update()
         }
     }
 
@@ -164,14 +181,11 @@ final class LockController: NSObject {
         }
     }
 
+    /// At once: while it faded in, the screen of Apple was seen through it.
     private func show(_ panel: LockPanel, above skyLight: SkyLight) {
-        panel.alphaValue = 0
+        panel.animationBehavior = .none
         panel.orderFrontRegardless()
         skyLight.raise(panel)
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.5
-            panel.animator().alphaValue = 1
-        }
     }
 
     /// The screen of Apple takes a moment to leave after the unlock. The picture stays over it

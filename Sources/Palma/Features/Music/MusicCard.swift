@@ -115,7 +115,9 @@ struct MusicCard: View {
     }
 
     /// `1:02`, or `1:02:03` from an hour on.
-    private func clock(_ seconds: Double) -> String {
+    private func clock(_ seconds: Double) -> String { Self.clock(seconds) }
+
+    static func clock(_ seconds: Double) -> String {
         let total = Duration.seconds(seconds.rounded(.down))
         return seconds < 3600
             ? total.formatted(.time(pattern: .minuteSecond))

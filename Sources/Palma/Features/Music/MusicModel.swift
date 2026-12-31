@@ -65,6 +65,8 @@ final class MusicModel: ObservableObject, LockMusic {
         } else {
             track = LockTrack(title: new.title, artist: new.artist, cover: cover, isPlaying: new.isPlaying)
         }
+        track?.duration = new.duration ?? 0
+        track?.elapsed = { new.elapsed(at: $0) }
         playing = new
         onChange()
     }

@@ -56,6 +56,7 @@ public struct LockSettings: Codable, Equatable, Sendable {
     public var showsCover = true
     public var showsBackground = true
     public var showsControls = true
+    public var showsBattery = true
     public var backgroundStyle = BackgroundStyle.colors
     public var controlsStyle = ControlsStyle.dark
     /// Digits that let the background show through.
@@ -83,6 +84,7 @@ public struct LockSettings: Codable, Equatable, Sendable {
         read(.showsCover, into: &showsCover)
         read(.showsBackground, into: &showsBackground)
         read(.showsControls, into: &showsControls)
+        read(.showsBattery, into: &showsBattery)
         read(.backgroundStyle, into: &backgroundStyle)
         read(.controlsStyle, into: &controlsStyle)
         read(.clockGlass, into: &clockGlass)

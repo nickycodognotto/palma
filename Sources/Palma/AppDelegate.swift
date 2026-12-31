@@ -13,11 +13,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         notch = NotchController(state: state, features: features) { [weak self] in self?.showSettings() }
-        battery = BatteryMonitor { [state, features] status in
+        battery = BatteryMonitor { [weak self, state, features] status in
             state.battery = status
             features.power.changed(to: status)
+            self?.lockScreen?.battery = status
         }
         lockScreen = LockController(store: .standard, music: features.music)
+        lockScreen?.battery = state.battery
         addStatusItem()
         // Last, so everything a model reports already has somewhere to go.
         features.start()

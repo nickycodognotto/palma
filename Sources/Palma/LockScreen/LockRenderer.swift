@@ -5,7 +5,7 @@ import LockScreen
 @MainActor
 enum LockRenderer {
     static func render(into folder: URL) throws {
-        var on = LockPicture(track: .example)
+        var on = LockPicture(track: .example, battery: .example)
         on.settings.isOn = true
         var password = on
         password.phase = .password

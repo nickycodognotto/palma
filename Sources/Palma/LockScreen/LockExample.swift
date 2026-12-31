@@ -3,8 +3,18 @@ import SwiftUI
 extension LockTrack {
     /// Only for the preview in the settings and for `--render-lock`. Never on the real lock screen.
     @MainActor
-    static let example = LockTrack(title: "Música de exemplo", artist: "Artista de exemplo",
-                                   cover: ImageRenderer(content: ExampleCover()).cgImage, isPlaying: true)
+    static let example: LockTrack = {
+        var track = LockTrack(title: "Música de exemplo", artist: "Artista de exemplo",
+                              cover: ImageRenderer(content: ExampleCover()).cgImage, isPlaying: true)
+        track.duration = 214
+        track.elapsed = { _ in 62 }
+        return track
+    }()
+}
+
+extension BatteryStatus {
+    /// For the same pictures as the example song.
+    static let example = BatteryStatus(percent: 80, isCharging: false, isLowPowerMode: false)
 }
 
 /// A sunset over hills.
