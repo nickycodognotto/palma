@@ -52,6 +52,8 @@ final class MusicModel: ObservableObject, LockMusic {
 
     private func show(_ new: Track) {
         guard new != playing else { return }
+        // A browser or a messenger leaves no music: the buttons would act on it.
+        guard Self.isMusic(new.app) else { return clear() }
         if new.artwork != artwork {
             artwork = new.artwork
             cover = new.artwork.flatMap(Self.image)
@@ -65,6 +67,21 @@ final class MusicModel: ObservableObject, LockMusic {
         }
         playing = new
         onChange()
+    }
+
+    private func clear() {
+        guard playing != nil else { return }
+        artwork = nil
+        cover = nil
+        track = nil
+        playing = nil
+        onChange()
+    }
+
+    private static func isMusic(_ app: String) -> Bool {
+        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app)
+        let category = url.flatMap(Bundle.init(url:))?.object(forInfoDictionaryKey: "LSApplicationCategoryType")
+        return MusicApps.isMusic(app, isInstalled: url != nil, category: category as? String)
     }
 
     /// Decoded now, and no larger than the lock screen needs.

@@ -20,7 +20,7 @@ private func store() -> UserDefaults { UserDefaults(suiteName: "palma-test-\(UUI
     let s = LockSettings.load(from: d); #expect(s.isOn && s.clockStyle == .classic && s.showsCover)
     d.set(Data("x".utf8), forKey: "lockScreen"); #expect(LockSettings.load(from: d) == LockSettings())
 }
-@Test func offersEveryStyle() { #expect(ClockStyle.allCases == [.classic, .rounded, .thin, .wide, .tall, .terminal, .italic, .stacked]) }
+@Test func offersEveryStyle() { #expect(ClockStyle.allCases == [.classic, .rounded, .thin, .wide, .tall, .terminal, .italic, .stacked, .iphone, .condensed]) }
 
 // What appears
 private func on(_ change: (inout LockSettings) -> Void = { _ in }) -> LockSettings { var s = LockSettings(); s.isOn = true; change(&s); return s }

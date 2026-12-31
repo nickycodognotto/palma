@@ -5,7 +5,7 @@ public struct Track: Equatable, Sendable {
     public let title: String
     public let artist: String
     public let album: String
-    /// Bundle identifier of the player.
+    /// Bundle identifier of the player, or of the app that owns it.
     public let app: String
     public internal(set) var isPlaying: Bool
     /// Length in seconds, if the player reports one.

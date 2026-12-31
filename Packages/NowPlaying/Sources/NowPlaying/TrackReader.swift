@@ -34,6 +34,8 @@ private struct Fields: Sendable {
     var artist: String?
     var album: String?
     var app: String?
+    /// The app that owns the one playing, when it is a helper.
+    var owner: String?
     var isPlaying: Bool?
     var duration: Double?
     var position: Double?
@@ -52,6 +54,7 @@ private struct Fields: Sendable {
         update(&artist, "artist", text)
         update(&album, "album", text)
         update(&app, "bundleIdentifier", text)
+        update(&owner, "parentApplicationBundleIdentifier", text)
         update(&isPlaying, "playing") { $0 as? Bool }
         update(&duration, "duration", number)
         update(&position, "elapsedTime", number)
@@ -68,7 +71,7 @@ private struct Fields: Sendable {
             title: title,
             artist: artist ?? "",
             album: album ?? "",
-            app: app ?? "",
+            app: owner ?? app ?? "",
             isPlaying: isPlaying ?? false,
             duration: duration,
             artwork: artwork,

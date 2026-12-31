@@ -9,7 +9,7 @@ struct LockSettingsView: View {
     @State private var settings: LockSettings
     /// Kept while another choice is selected.
     @State private var customColor: String
-    @State private var wallpaper: CGImage?
+    @State private var wallpaper: Wallpaper?
 
     init(store: UserDefaults) {
         self.store = store
@@ -41,6 +41,21 @@ struct LockSettingsView: View {
                     Toggle("Controles da música", isOn: $settings.showsControls)
                 }
                 .disabled(!settings.isOn)
+                Section("Música") {
+                    Picker("Fundo", selection: $settings.backgroundStyle) {
+                        Text("Cores da capa").tag(BackgroundStyle.colors)
+                        Text("Capa desfocada").tag(BackgroundStyle.blurred)
+                        Text("Capa ampliada").tag(BackgroundStyle.enlarged)
+                    }
+                    .disabled(!settings.showsBackground)
+                    Picker("Controles", selection: $settings.controlsStyle) {
+                        Text("Escuro").tag(ControlsStyle.dark)
+                        Text("Transparente").tag(ControlsStyle.glass)
+                        Text("Sem fundo").tag(ControlsStyle.clear)
+                    }
+                    .disabled(!settings.showsControls)
+                }
+                .disabled(!settings.isOn)
             }
             .toggleStyle(.switch)
             .frame(width: 320)
@@ -61,6 +76,7 @@ struct LockSettingsView: View {
                         }
                     }
                     color
+                    Toggle("Efeito de vidro", isOn: $settings.clockGlass)
                 }
                 .disabled(!settings.isOn || !settings.showsClock)
             }
@@ -157,7 +173,7 @@ struct LockSettingsView: View {
 /// The lock screen in miniature, with an example song.
 private struct LockPreview: View {
     let settings: LockSettings
-    let wallpaper: CGImage?
+    let wallpaper: Wallpaper?
 
     private static let screen = CGSize(width: 1408, height: 881)
     private static let scale: CGFloat = 0.23
@@ -173,7 +189,7 @@ private struct LockPreview: View {
         ZStack {
             // What Apple shows behind, when the background is off.
             if let wallpaper {
-                WallpaperView(image: wallpaper, size: Self.screen)
+                WallpaperView(image: wallpaper.image, size: Self.screen)
             } else {
                 Color(white: 0.3)
             }

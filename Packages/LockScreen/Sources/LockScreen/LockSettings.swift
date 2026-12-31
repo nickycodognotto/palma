@@ -1,7 +1,17 @@
 import Foundation
 
 public enum ClockStyle: String, Codable, CaseIterable, Sendable {
-    case classic, rounded, thin, wide, tall, terminal, italic, stacked
+    case classic, rounded, thin, wide, tall, terminal, italic, stacked, iphone, condensed
+}
+
+/// How the cover fills the screen behind everything.
+public enum BackgroundStyle: String, Codable, CaseIterable, Sendable {
+    case colors, blurred, enlarged
+}
+
+/// What is behind the buttons of the music.
+public enum ControlsStyle: String, Codable, CaseIterable, Sendable {
+    case dark, glass, clear
 }
 
 /// Saved as one string: `white`, `cover` or `#RRGGBB`.
@@ -46,6 +56,10 @@ public struct LockSettings: Codable, Equatable, Sendable {
     public var showsCover = true
     public var showsBackground = true
     public var showsControls = true
+    public var backgroundStyle = BackgroundStyle.colors
+    public var controlsStyle = ControlsStyle.dark
+    /// Digits that let the background show through.
+    public var clockGlass = false
     public var clockStyle = ClockStyle.classic
     public var clockColor = ClockColor.white
     /// 1 is the normal size. Kept between 0.7 and 1.3 when read.
@@ -69,6 +83,9 @@ public struct LockSettings: Codable, Equatable, Sendable {
         read(.showsCover, into: &showsCover)
         read(.showsBackground, into: &showsBackground)
         read(.showsControls, into: &showsControls)
+        read(.backgroundStyle, into: &backgroundStyle)
+        read(.controlsStyle, into: &controlsStyle)
+        read(.clockGlass, into: &clockGlass)
         read(.clockStyle, into: &clockStyle)
         read(.clockColor, into: &clockColor)
         read(.clockSize, into: &clockSize)

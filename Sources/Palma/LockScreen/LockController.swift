@@ -18,10 +18,11 @@ private struct LockSceneRoot: View {
 private struct LockControlsRoot: View {
     @ObservedObject var model: LockModel
     let music: any LockMusic
+    let screen: CGSize
 
     var body: some View {
         if let track = model.picture.track {
-            LockControls(track: track, playPause: music.playPause, next: music.next, previous: music.previous)
+            LockControls(picture: model.picture, screen: screen, track: track, playPause: music.playPause, next: music.next, previous: music.previous)
         }
     }
 }
@@ -83,9 +84,8 @@ final class LockController: NSObject {
         machine.unlocked()
         wallpaperTask?.cancel()
         wallpaperTask = nil
-        closePanels()
-        // Lets go of the wallpaper, which is large.
-        model.picture = LockPicture()
+        model.picture.isLeaving = true
+        dismissPanels()
     }
 
     @objc private func displaySlept() {
@@ -145,6 +145,9 @@ final class LockController: NSObject {
             show(scene, above: skyLight)
             panels = Panels(screenFrame: frame, scene: scene)
         }
+        // While it covers the screen, the mouse stops here. A drag that reached the screen of
+        // Apple underneath left squares and a second pointer on top of the picture.
+        panels?.scene.ignoresMouseEvents = content.background == .none
         if !content.controls {
             panels?.controls?.close()
             panels?.controls = nil
@@ -153,7 +156,9 @@ final class LockController: NSObject {
             let place = LockLayout(width: frame.width, height: frame.height).controls
             let controls = LockPanel(frame: NSRect(x: frame.minX + place.minX, y: frame.maxY - place.maxY,
                                                    width: place.width, height: place.height),
-                                     takesClicks: true, content: LockControlsRoot(model: model, music: music))
+                                     takesClicks: true, content: LockControlsRoot(model: model, music: music, screen: frame.size))
+            // Always over the picture, even after a click on it.
+            controls.level = NSWindow.Level(NSWindow.Level.screenSaver.rawValue + 1)
             show(controls, above: skyLight)
             panels?.controls = controls
         }
@@ -166,6 +171,29 @@ final class LockController: NSObject {
         NSAnimationContext.runAnimationGroup { context in
             context.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.5
             panel.animator().alphaValue = 1
+        }
+    }
+
+    /// The screen of Apple takes a moment to leave after the unlock. The picture stays over it
+    /// meanwhile and then fades, or it would be seen for an instant.
+    private func dismissPanels() {
+        let leaving = [panels?.scene, panels?.controls].compactMap { $0 }
+        panels = nil
+        updateTimer()
+        // The person is already back: nothing here may take a click.
+        for panel in leaving { panel.ignoresMouseEvents = true }
+        Task { [weak self] in
+            if !leaving.isEmpty {
+                try? await Task.sleep(for: .seconds(0.4))
+                let fade = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.35
+                await NSAnimationContext.runAnimationGroup { context in
+                    context.duration = fade
+                    for panel in leaving { panel.animator().alphaValue = 0 }
+                }
+                for panel in leaving { panel.close() }
+            }
+            // Lets go of the wallpaper, which is large, unless the Mac locked again.
+            if let self, self.machine.phase == .hidden { self.model.picture = LockPicture() }
         }
     }
 

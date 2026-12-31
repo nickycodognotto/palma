@@ -7,6 +7,7 @@ struct LockTrack {
     let artist: String
     let cover: CGImage?
     var isPlaying: Bool
+    let softCover: CGImage?
     /// Neutral when there is no cover.
     let palette: CoverPalette
 
@@ -14,6 +15,7 @@ struct LockTrack {
         self.title = title
         self.artist = artist
         self.cover = cover
+        softCover = cover?.softened()
         self.isPlaying = isPlaying
         palette = CoverPalette(pixels: cover?.samples() ?? [])
     }

@@ -53,7 +53,8 @@ struct ClockFace: Shape {
             let left = place.x + (place.advance - glyph.advance * stretch.width) / 2
             path.addPath(digit, transform: CGAffineTransform(a: stretch.width, b: 0, c: 0, d: stretch.height, tx: left, ty: 0))
         }
-        return path
+        // Some fonts build a digit from parts that overlap, and an edge would show them.
+        return path.normalized(using: .winding)
     }
 
     /// The font of Apple with a width axis is drawn bigger and narrower, so its lines keep their
@@ -124,10 +125,14 @@ struct ClockFace: Shape {
         var characters = Array(text.utf16)
         var ids = [CGGlyph](repeating: 0, count: characters.count)
         CTFontGetGlyphsForCharacters(font, &characters, &ids, characters.count)
-        // Every digit takes the place of a zero, so the clock does not shake at each minute.
-        var zero = CGGlyph(0), zeroText = Array("0".utf16)
-        CTFontGetGlyphsForCharacters(font, &zeroText, &zero, 1)
-        let digit = CTFontGetAdvancesForGlyphs(font, .horizontal, &zero, nil, 1)
+        // Every digit takes the same place, that of the widest, so the clock does not shake at each minute.
+        var digits = Array("0123456789".utf16)
+        var digitIDs = [CGGlyph](repeating: 0, count: digits.count)
+        CTFontGetGlyphsForCharacters(font, &digits, &digitIDs, digits.count)
+        let digit = digitIDs.map { id in
+            var id = id
+            return CTFontGetAdvancesForGlyphs(font, .horizontal, &id, nil, 1)
+        }.max() ?? 0
         var x: CGFloat = 0
         return zip(characters, ids).map { character, id in
             var id = id
@@ -152,6 +157,19 @@ struct ClockFace: Shape {
 }
 
 extension ClockStyle {
+    /// The file of the digits of the clocks of Apple, which macOS does not offer by name.
+    private static let numericFile = CTFontManagerCreateFontDescriptorsFromURL(
+        URL(fileURLWithPath: "/System/Library/Fonts/ADTNumeric.ttc") as CFURL) as? [CTFontDescriptor]
+
+    /// Nil on a macOS without the file.
+    private static func numeric(size: CGFloat, width: Double, weight: Double) -> NSFont? {
+        guard let first = numericFile?.first else { return nil }
+        // `wdth` and `wght`.
+        let axes = [0x7764_7468: width, 0x7767_6874: weight]
+        let descriptor = CTFontDescriptorCreateCopyWithAttributes(first, [kCTFontVariationAttribute: axes] as CFDictionary)
+        return CTFontCreateWithFontDescriptor(descriptor, size, nil) as NSFont
+    }
+
     /// The font of the style with its own weight.
     func baseFont(size: CGFloat) -> NSFont {
         func font(_ weight: NSFont.Weight, _ design: NSFontDescriptor.SystemDesign, italic: Bool = false) -> NSFont {
@@ -168,6 +186,8 @@ extension ClockStyle {
         case .tall: .systemFont(ofSize: size, weight: .bold, width: .compressed)
         case .terminal: font(.medium, .monospaced)
         case .italic: font(.regular, .serif, italic: true)
+        case .iphone: Self.numeric(size: size, width: 75, weight: 600) ?? font(.semibold, .default)
+        case .condensed: Self.numeric(size: size, width: 46, weight: 600) ?? .systemFont(ofSize: size, weight: .bold, width: .compressed)
         }
     }
 }

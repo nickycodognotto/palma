@@ -9,11 +9,22 @@ struct LockClock: View {
     let locale: Locale
     var weight: Double?
     var height: Double = 1
+    var isGlass = false
 
     var body: some View {
         let face = ClockFace(lines: lines, style: style, fontSize: fontSize, weight: weight, height: height)
         let size = face.size
-        face
+        Group {
+            if isGlass {
+                // Lets through what is behind, with a lit edge.
+                face.fill(.foreground.opacity(0.45))
+                    .overlay(face.stroke(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.2), .white.opacity(0.55)],
+                                                        startPoint: .topLeading, endPoint: .bottomTrailing),
+                                         lineWidth: 1))
+            } else {
+                face
+            }
+        }
             .frame(width: size.width, height: size.height)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(now, format: .dateTime.hour().minute().locale(locale)))
@@ -55,6 +66,8 @@ extension ClockStyle {
         case .terminal: "Terminal"
         case .italic: "Itálico"
         case .stacked: "Empilhado"
+        case .iphone: "iPhone"
+        case .condensed: "Condensado"
         }
     }
 
@@ -66,6 +79,8 @@ extension ClockStyle {
         case .wide, .terminal: 88
         case .tall: 124
         case .stacked: 78
+        case .iphone: 108
+        case .condensed: 132
         }
     }
 

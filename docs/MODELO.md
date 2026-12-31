@@ -30,7 +30,7 @@ Itens marcados com **(proposta)** ainda não foram confirmados pelo dono do proj
 ## Abas
 Todas podem ser ligadas, desligadas e reordenadas.
 
-1. **Início:** música sempre visível (parada, mostra a última faixa), timer e alarme.
+1. **Início:** música sempre visível (parada, mostra a última faixa), timer e alarme. Só apps de música contam: navegador e WhatsApp não aparecem no tocador nem na tela de bloqueio (no mixer, sim).
 2. **Agentes:** Claude Code, Codex e Octtum, com projeto, tarefa e estado; permitir ou negar ali mesmo; cota do Claude de 5 horas e semanal.
 3. **Bandeja:**
    - Arquivos: guarda atalhos, não cópias; sem limite; saem ao arrastar para fora.
@@ -51,7 +51,10 @@ Todas podem ser ligadas, desligadas e reordenadas.
 Entra antes do lançamento, em um módulo separado. Desligada por padrão **(proposta)**, com o relógio Clássico.
 - Música em foco: capa grande, fundo com as cores da capa, título e controles.
 - Relógio próprio, escolhido nos Ajustes com prévia: estilo, tamanho, altura, grossura e cor (branco, cor da capa ou outra). Fica fixo; só muda se a pessoa trocar.
-- Estilos: Clássico, Redondo, Fino, Largo, Alto, Terminal, Itálico e Empilhado.
+- Estilos: Clássico, Redondo, Fino, Largo, Alto, Terminal, Itálico, Empilhado, iPhone e Condensado. Os dois últimos usam os números dos relógios da Apple.
+- Efeito de vidro opcional no relógio, em qualquer estilo.
+- Fundo da música à escolha: cores da capa (padrão), capa desfocada ou capa ampliada.
+- Controles da música: escuro (padrão), transparente ou sem fundo.
 - Tudo pode ser ligado, desligado e personalizado nos Ajustes: a função inteira, relógio, data, capa, fundo e controles.
 - O fundo com as cores da capa cobre a tela toda; o papel de parede não aparece em volta da música.
 - A senha e o Touch ID vêm primeiro: o app nunca recebe o teclado, e mexer no mouse ou digitar abre um espaço suave em volta da senha, ainda com a cor da capa.
